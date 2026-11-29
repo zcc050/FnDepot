@@ -430,6 +430,18 @@
               "size": 41843267
             }
           }
+        },
+        "0.1.5130-3": {
+          "changelog": "跟进上游 0.1.5130：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5130",
+          "updated_at": "2026-11-29T20:16:35Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5130-3/magpie-0.1.5130-3-x86.fpk",
+              "sha256": "b3b6e184f3d3c21b7df918cbe99ec1fc6bf4ecd92ca3a2409cfee9f170bea09f",
+              "size": 42033554
+            }
+          }
         }
       }
     },
@@ -770,6 +782,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1263-2/alma-0.4.1263-2-x86.fpk",
               "sha256": "19f9f2e1317b7243b0b9327939570f987113dcd9b14304caa80a41dad70635b1",
               "size": 238855978
+            }
+          }
+        },
+        "0.4.1303-2": {
+          "changelog": "跟进上游 0.4.1303：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
+          "updated_at": "2026-11-29T20:02:43Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1303-2/alma-0.4.1303-2-x86.fpk",
+              "sha256": "06df72abd10497f4320945750de4cc6f0e07545ceb8bc02638c3b31f56e450e1",
+              "size": 238980172
             }
           }
         }
