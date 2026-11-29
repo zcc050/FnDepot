@@ -155,6 +155,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     case "${1:-}" in
         version) shift; app_version "${1:?app}" ;;
         repo)    shift; app_release_repo "${1:?app}" ;;
+        pkg-version) shift; pkg_version "${1:?app}" "${2:?upstream version}" ;;
         *) echo "usage: lib.sh {version|repo} <app>" >&2; exit 2 ;;
     esac
     exit $?

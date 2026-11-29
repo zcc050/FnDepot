@@ -66,9 +66,7 @@ mkdir -p "${TRIM_PKGVAR}" "${TRIM_PKGVAR}/logs" "${TRIM_PKGHOME}" "${DATA_DIR}" 
 
 log_msg() {
     echo "$(date '+%F %T') - $*" >>"${LOG_FILE}"
-    # 诊断副本：$TRIM_PKGVAR 是 700，出问题后外部拿不到任何线索。
-    # 用子 shell 包住，文件被别的用户占着时不要让重定向错误污染启动输出。
-    ( echo "$(date '+%F %T') - $*" >>"/tmp/${APPNAME}-runtime.log" ) 2>/dev/null
+    # 日志只写应用私有目录，不依赖共享 /tmp 文件的属主。
 }
 install_log() { echo "$(date '+%F %T') $*" >&2; }
 

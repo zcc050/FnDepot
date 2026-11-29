@@ -92,15 +92,15 @@
             }
           }
         },
-        "0.8.32": {
-          "changelog": "跟进上游 0.8.32：多 Agent 工作区与可视化工作流改进，详见 https://github.com/EKKOLearnAI/ekko-studio/releases/tag/v0.8.32",
+        "0.8.32-1": {
+          "changelog": "打包修订：修复自定义端口预检并保证损坏重下载继续使用真实资产名。",
           "updated_at": "2026-11-26T04:12:38Z",
           "os_min_version": "1.0.0",
           "packages": {
             "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ekko-studio-v0.8.32/ekko-studio-0.8.32-x86.fpk",
-              "sha256": "ac7e64c20b30f3edf9476ac348082c958570e8ec717568bc48193e8186ccf99e",
-              "size": 251939926
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ekko-studio-v0.8.32-1/ekko-studio-0.8.32-1-x86.fpk",
+              "sha256": "f858c2b5213324f51c0135f3596edbfce0fe20e7a4e2a03c461a046c10c1fbce",
+              "size": 251909992
             }
           }
         }
@@ -382,6 +382,42 @@
               "size": 45618193
             }
           }
+        },
+        "0.1.4996-2": {
+          "changelog": "跟进上游 0.1.4996：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.4996",
+          "updated_at": "2026-11-28T08:30:22Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.4996-2/magpie-0.1.4996-2-x86.fpk",
+              "sha256": "ca79fb49b9f90697ed791a88706389481c075fa1f450b1d78aa2f76e2ae68e3f",
+              "size": 45752436
+            }
+          }
+        },
+        "0.1.4996-3": {
+          "changelog": "打包修订：移除共享 /tmp 日志副本，避免不同 UID 的权限冲突；升级停止失败时不继续。",
+          "updated_at": "2026-11-28T08:30:22Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.4996-3/magpie-0.1.4996-3-x86.fpk",
+              "sha256": "493d7d47493ecee86be64a520957364e6ed410475a41e7bf8dbd6bc85eb3aafb",
+              "size": 45752735
+            }
+          }
+        },
+        "0.1.5063-3": {
+          "changelog": "跟进上游 0.1.5063：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5063",
+          "updated_at": "2026-11-29T00:12:08Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5063-3/magpie-0.1.5063-3-x86.fpk",
+              "sha256": "9921fcacde8c1bfe5fee7d235707f47363367197a81127f7a66428673dd53c73",
+              "size": 41723592
+            }
+          }
         }
       }
     },
@@ -503,6 +539,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/t3code-v0.1.13-4/t3code-0.1.13-4-x86.fpk",
               "sha256": "07a9b939ad113b7e26eb06a664017a14848fee68e0cb71dc6cbd3a27630f1bda",
               "size": 186925165
+            }
+          }
+        },
+        "0.1.13-5": {
+          "changelog": "打包修订：修复自定义端口预检，并在无法生成本次配对码时拒绝启动。",
+          "updated_at": "2026-11-28T04:19:00Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/t3code-v0.1.13-5/t3code-0.1.13-5-x86.fpk",
+              "sha256": "1c774c75ab582fe492124cff1479f03e7456f1dda8e130cbf933e3f1262dcf18",
+              "size": 186940089
             }
           }
         }
@@ -664,6 +712,42 @@
               "size": 238642044
             }
           }
+        },
+        "0.4.1245-1": {
+          "changelog": "跟进上游 0.4.1245：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
+          "updated_at": "2026-11-28T08:07:07Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1245-1/alma-0.4.1245-1-x86.fpk",
+              "sha256": "4bf27159fe0e541745301c47f2e2f4a58495073c3743774873fd725b65dd1c5a",
+              "size": 238706492
+            }
+          }
+        },
+        "0.4.1245-2": {
+          "changelog": "打包修订：修复自定义端口预检、启动失败清理、升级停止及私有日志。未变更用户数据目录。",
+          "updated_at": "2026-11-28T08:07:07Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1245-2/alma-0.4.1245-2-x86.fpk",
+              "sha256": "a9299e9eb7ee46fb1f5c25fcb5425bfdde3a6f8e5268808915d6b6460aae06e5",
+              "size": 238706381
+            }
+          }
+        },
+        "0.4.1258-2": {
+          "changelog": "跟进上游 0.4.1258：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
+          "updated_at": "2026-11-29T09:04:17+08:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1258-2/alma-0.4.1258-2-x86.fpk",
+              "sha256": "15b24a028a48d69f9480c15b8148347de59845880567c6965d534c0e72719392",
+              "size": 238863551
+            }
+          }
         }
       }
     },
@@ -699,6 +783,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.3.10/ds-bot-0.3.10-x86.fpk",
               "sha256": "dd12e5bbfd40aebba600bef2f61c056c63fd2bd8f3223d99e6a794985e039cb9",
               "size": 235855456
+            }
+          }
+        },
+        "0.4.2-1": {
+          "changelog": "修复离线安装、插件升级与浏览器认证；跟进上游 0.4.2（dsh 0.2.2-rc.5，Node 24.22.3）。包内自带运行时与已装好插件的 DSH_HOME，首次启动无需联网；安装后在 Web 设置里填模型 API Key。",
+          "updated_at": "2026-11-28T05:36:22.656Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.2-1/ds-bot-0.4.2-1-x86.fpk",
+              "sha256": "11e0c2c404d35b38e06366cd0935e0c32cb6657c2fe407b31b774cd3a52300cb",
+              "size": 303482914
             }
           }
         }

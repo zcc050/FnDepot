@@ -10,9 +10,14 @@ APP=ds-bot
 SRC="${ROOT}/apps/${APP}/src"
 CACHE="$(cache_dir ${APP})"
 
-# ds-bot 对 dsh 内部包声明了 peer 依赖（cordis / dsh-llm / dsh-web / dsh-tools /
-# dsh-scope / dsh-typert-protocol），两个版本必须成对升级，否则启动即崩。
-DSH_VERSION="${DSH_VERSION:-0.2.2-rc.1}"
+# ds-bot 对 dsh 内部包声明了 peer 依赖，版本必须与所装 dsh 成对，否则启动即崩。
+# 0.4.x 起 ds-bot 的 peer 扩到 12 个（新增 schemastery / dsh-fs-patch / dsh-ptc-runtime /
+# dsh-sandbox-policy / dsh-tool-executor-ptc / dsh-tool-executor-native），且 computer-use
+# 走动态 import('@deepseek-ai/dsh-computer-use') 与平台 provider 包——这些在 rc.1 里没有，
+# 装上就是「computer use 一开就报 missing」。所以这里钉 rc.5（ds-bot 0.4.x 官方 pin）。
+DSH_VERSION="${DSH_VERSION:-0.2.2-rc.5}"
+DSBOT_BUNDLE_CUA_NATIVE="${DSBOT_BUNDLE_CUA_NATIVE:-0}"
+case "$DSBOT_BUNDLE_CUA_NATIVE" in 0|1) ;; *) echo "DSBOT_BUNDLE_CUA_NATIVE 只能是 0 或 1" >&2; exit 2 ;; esac
 NODE_VERSION="${NODE_VERSION:-24.22.3}"
 PNPM_VERSION="${PNPM_VERSION:-10.14.0}"
 # 国内直连 npmjs 慢，默认走镜像；要发官方源就 NPM_REGISTRY=https://registry.npmjs.org/
@@ -27,7 +32,9 @@ REPO_JSON="$(curl -fsSL --retry 3 --connect-timeout 30 "${NPM_REGISTRY}ds-bot")"
 read -r VER PUBLISHED <<<"$(printf '%s' "$REPO_JSON" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
-v = d["dist-tags"]["latest"]
+import os
+v = os.environ.get("DSBOT_VERSION") or d["dist-tags"]["latest"]
+if v not in d["versions"]: raise SystemExit("requested DS Bot version not found")
 print(v, d.get("time", {}).get(v, ""))
 ')"
 [ -n "${VER:-}" ] || { echo "取不到 ds-bot 最新版本" >&2; exit 1; }
@@ -54,6 +61,16 @@ mkdir -p "${S}"
   && NPM_CONFIG_CACHE="${CACHE}/npm" "${CACHE}/node-v${NODE_VERSION}-${NODESLUG}/bin/npm" \
        install "@deepseek-ai/dsh@${DSH_VERSION}" --registry "$NPM_REGISTRY" \
        --omit=dev --no-audit --no-fund ) >/dev/null || { echo "dsh 安装失败" >&2; exit 1; }
+
+# 2b. primitives 是浏览器 bootstrap 的 seed，不需要服务端补装。
+# computer-use registry 由 rc.5 的 cua-bundle 提供；原生桌面 driver 仅按需装，
+# NAS 通常无桌面，不把“包安装成功”冒充 computer-use 可用。
+if [ "${DSBOT_BUNDLE_CUA_NATIVE:-0}" = 1 ]; then
+    NPM_CONFIG_CACHE="${CACHE}/npm" "${CACHE}/node-v${NODE_VERSION}-${NODESLUG}/bin/npm" \
+        install --prefix "${S}" --save-exact \
+        "@deepseek-ai/dsh-experimental-computer-use-cua-driver-native@${DSH_VERSION}" \
+        --registry "$NPM_REGISTRY" --omit=dev --no-audit --no-fund
+fi
 
 # 3. dsh 的插件管理会直接调 pnpm，别指望 NAS 上装过
 echo "  bundling pnpm ${PNPM_VERSION}"
@@ -84,6 +101,20 @@ DSH_HOME="${CACHE}/dsh-template" PATH="${S}/bin:${PATH}" \
 [ -d "${CACHE}/dsh-template/profiles/web" ] || { echo "profile 目录没生成" >&2; exit 1; }
 # pnpm 的操作日志对运行没用，纯占体积
 find "${CACHE}/dsh-template" -type d -name 'operation-*' -exec rm -rf {} + 2>/dev/null || true
+# 4b. 稳定的 profile-relative tarball 路径；launcher 管理 symlink，换卷也不失效。
+python3 - "${CACHE}/dsh-template/profiles/web" <<'PYEOF'
+import pathlib, re, sys
+prof = pathlib.Path(sys.argv[1])
+for name in ("package.json", "pnpm-lock.yaml"):
+    p = prof / name
+    text = p.read_text(encoding="utf-8")
+    text, count = re.subn(r"file:\S*?ds-bot[.]tgz", "file:.fndepot/ds-bot.tgz", text)
+    if not count:
+        raise SystemExit(f"missing managed ds-bot dependency in {p}")
+    p.write_text(text, encoding="utf-8")
+    print("  relocated", name, count)
+PYEOF
+
 cp -a "${CACHE}/dsh-template" "${S}/dsh-template"
 
 chmod -R u+rwX,go+rX "${S}/bin" "${S}/ds-bot" "${S}/dsh-template" 2>/dev/null || true
@@ -92,5 +123,5 @@ chmod -R 755 "${SRC}/cmd"
 set_manifest "$SRC" version "$PKG_VER" platform "$ARCH"
 fnpack_build "$APP"
 publish "$APP" "$PKG_VER" \
-    "首版：跟进上游 ${VER}（dsh ${DSH_VERSION}，Node ${NODE_VERSION}）。包内自带运行时与已装好插件的 DSH_HOME，首次启动无需联网；安装后在 Web 设置里填模型 API Key。" \
+    "修复离线安装与升级迁移；跟进上游 ${VER}（dsh ${DSH_VERSION}，Node ${NODE_VERSION}）。浏览器前端已实测加载；设置模型 Key 后才能调用 Bot。远程 Host 必须显式配置 DSBOT_TRUSTED_HOSTS，飞牛 iframe/远程入口尚需实机验证。" \
     "$PUBLISHED"

@@ -134,8 +134,13 @@ except Exception: print('')
         failed+=("$app:version")
         continue
     fi
-    if [ -n "$local_ver" ] && ! vercmp "$up_ver" "$local_ver"; then
-        log "OK   $app 已是最新 $local_ver（上游 $up_ver）"
+    target_ver="$(bash "$LIB" pkg-version "$app" "$up_ver")" || target_ver=""
+    if [ -z "$target_ver" ]; then
+        failed+=("$app:package-version")
+        continue
+    fi
+    if [ -n "$local_ver" ] && ! vercmp "$target_ver" "$local_ver"; then
+        log "OK   $app 已是最新 $local_ver（上游 $up_ver，目标包 $target_ver）"
         continue
     fi
 
@@ -173,14 +178,14 @@ except Exception:
     fi
     # 只有 x86 能在本机真跑；arm 需要 qemu，缺失时明确跳过并标记
     if [ "$ARCH" = "x86" ]; then
-        if ! bash "$ROOT/scripts/smoke.sh" "$app" "$port"; then
+        if ! bash "$ROOT/scripts/smoke.sh" "$app" "$port" "$fpk"; then
             log "FAIL $app 冒烟失败（端口 $port）"
             failed+=("$app:smoke")
             continue
         fi
     else
         if command -v qemu-aarch64-static >/dev/null 2>&1; then
-            if ! QEMU_LD_PREFIX=/usr/aarch64-linux-gnu bash "$ROOT/scripts/smoke.sh" "$app" "$port"; then
+            if ! QEMU_LD_PREFIX=/usr/aarch64-linux-gnu bash "$ROOT/scripts/smoke.sh" "$app" "$port" "$fpk"; then
                 log "FAIL $app arm 冒烟失败"
                 failed+=("$app:smoke-arm")
                 continue

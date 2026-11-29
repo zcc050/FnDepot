@@ -45,7 +45,7 @@ download "${BASE}/${UI_ASSET}.sha256" "$SUM"
 if ! ( cd "$CACHE" && sha256sum -c "$(basename "$SUM")" >/dev/null 2>&1 ); then
     echo "  sha256 不匹配，重新下载" >&2
     rm -f "$TGZ"
-    download "${BASE}/hermes-web-ui-${VER}.tar.gz" "$TGZ"
+    download "${BASE}/${UI_ASSET}" "$TGZ"
     ( cd "$CACHE" && sha256sum -c "$(basename "$SUM")" ) || { echo "sha256 校验失败" >&2; exit 1; }
 fi
 NTGZ="${CACHE}/node-${NODEVER}-${NODESLUG}.tar.xz"
@@ -62,6 +62,7 @@ rm -rf "${SRC}/app/server/node/include" "${SRC}/app/server/node/share"
 find "${SRC}/app/server/ekko/node_modules" -maxdepth 3 -type d \
     \( -name 'win32-*' -o -name 'darwin-*' -o -name "${NODESLUG%-*}-arm64" \) -prune -exec rm -rf {} + 2>/dev/null || true
 
-set_manifest "$SRC" version "$VER" platform "$ARCH"
+PKG_VER="$(pkg_version "$APP" "$VER")"
+set_manifest "$SRC" version "$PKG_VER" platform "$ARCH"
 fnpack_build "$APP"
-publish "$APP" "$VER" "跟进上游 ${VER}：多 Agent 工作区与可视化工作流改进，详见 https://github.com/EKKOLearnAI/ekko-studio/releases/tag/${TAG}" "$PUBLISHED"
+publish "$APP" "$PKG_VER" "跟进上游 ${VER}：多 Agent 工作区与可视化工作流改进，详见 https://github.com/EKKOLearnAI/ekko-studio/releases/tag/${TAG}" "$PUBLISHED"

@@ -22,7 +22,10 @@ fail_start() {
 
 start_app() {
     rotate_log
-    cleanup_own
+    if is_running || gw_running; then
+        alma_ready && gateway_ready && return 0
+        stop_app || return 1
+    fi
 
     local p owners
     for p in "${WEB_PORT}" "${API_PORT}"; do
@@ -49,12 +52,13 @@ start_app() {
     for i in $(seq 1 90); do
         if ! is_running; then
             fail_start "alma-server 启动后立即退出（见日志）。"
+            stop_app
             return 1
         fi
         alma_ready && break
         sleep 1
     done
-    alma_ready || { fail_start "alma-server 90 秒内未就绪（127.0.0.1:${API_PORT}/api/health）。"; return 1; }
+    alma_ready || { fail_start "alma-server 90 秒内未就绪（127.0.0.1:${API_PORT}/api/health）。"; stop_app; return 1; }
 
     ( exec "${NODE_BIN}" "${GATEWAY_JS}" "${WEB_PORT}" "${API_PORT}" "$key" ) \
         >>"${LOG_FILE}" 2>&1 &
@@ -63,12 +67,14 @@ start_app() {
     for i in $(seq 1 30); do
         if ! gw_running; then
             fail_start "gateway 启动后立即退出（见日志）。"
+            stop_app
             return 1
         fi
         gateway_ready && { write_access_info "$key"; log_msg "ready (alma ${API_PORT}, gateway ${WEB_PORT})"; return 0; }
         sleep 1
     done
     fail_start "gateway 30 秒内未就绪（0.0.0.0:${WEB_PORT}）。"
+    stop_app
     return 1
 }
 

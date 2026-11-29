@@ -3,7 +3,7 @@
         "ds-bot.Application": {
             "title": "DS Bot",
             "icon": "images/icon_{0}.png",
-            "type": "url",
+            "type": "iframe",
             "protocol": "http",
             "port": "${launcher_port}",
             "url": "/",

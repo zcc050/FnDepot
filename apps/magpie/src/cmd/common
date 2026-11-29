@@ -54,9 +54,8 @@ mkdir -p "${TRIM_PKGVAR}" "${LOG_DIR:-${TRIM_PKGVAR}}/logs" "${TRIM_PKGHOME}" \
 
 log_msg() {
     echo "$(date '+%F %T') - $*" >>"${LOG_FILE}"
-    # 诊断副本：$TRIM_PKGVAR 是 700，出了这个应用谁都读不到；
-    # /tmp 下的副本只记生命周期事件（不含密钥），重启即丢，用来复盘崩溃
-    echo "$(date '+%F %T') - $*" >>"/tmp/${APPNAME}-runtime.log" 2>/dev/null
+    # 主日志在应用私有数据目录中；不要写共享 /tmp 路径，避免并发服务 UID
+    # 冲突导致 shell 重定向报错、进而污染启动诊断。
 }
 install_log() { echo "$(date '+%F %T') $*" >&2; }
 

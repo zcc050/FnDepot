@@ -5,13 +5,21 @@ source "$(dirname "$0")/common"
 export HERMES_HOME="${TRIM_PKGHOME}/.hermes"
 export HERMES_WEB_UI_HOME="${TRIM_PKGHOME}/.hermes-web-ui"
 export PORT="${launcher_port:-6060}"
-PID_FILE="${HERMES_WEB_UI_HOME}/server.pid"   # 上游 CLI 自己写这个
+
 
 start_app() {
-    is_running && return 0
-    "${SERVER_DIR}/node/bin/node" "${SERVER_DIR}/ekko/bin/hermes-web-ui.mjs" start --port "${PORT}" >>"${LOG_FILE}" 2>&1
+    if is_running; then
+        if ss -tln 2>/dev/null | grep -q ":${PORT} "; then return 0; fi
+        log_msg "记录的 PID 未监听端口 ${PORT}，先停止旧实例"
+        stop_bg || return 1
+    fi
+    if ! "${SERVER_DIR}/node/bin/node" "${SERVER_DIR}/ekko/bin/hermes-web-ui.mjs" start --port "${PORT}" >>"${LOG_FILE}" 2>&1; then
+        log_msg "启动命令失败，见 ${LOG_FILE}"
+        return 1
+    fi
     for _ in $(seq 1 90); do is_running && return 0; sleep 1; done
-    log_msg "90 秒内没有起来，见 ${LOG_FILE}"
+    log_msg "90 秒内没有起来，清理启动失败实例"
+    stop_bg
     return 1
 }
 
