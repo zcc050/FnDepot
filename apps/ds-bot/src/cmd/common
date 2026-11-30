@@ -95,6 +95,32 @@ patch_ui_config() {
     sed -i "s|\"port\": \"[^\"]*\"|\"port\": \"${PORT}\"|" "$cfg" 2>/dev/null || true
 }
 
+# The iframe entry opens `url` with no credential of its own, and dsh answers 401
+# until a launch token mints the browser cookie, so a plain "/" is a dead entry
+# for anyone who has not already opened the tokenized URL on that same authority.
+# Alma's entry carries its key the same way (?k=...). Publish this process's token
+# after a successful start: it rotates on every restart, and a stale one only
+# costs the usual 401 hint. Clear it on stop so a stopped app stops advertising a
+# credential that can no longer work.
+patch_ui_config_token() {
+    local cfg="${TRIM_APPDEST}/ui/config" tok=""
+    [ -f "$cfg" ] || return 0
+    tok="$(grep -o 'token=[[:alnum:]_-]\{16,\}' "${LOG_FILE}" 2>/dev/null \
+        | tail -1 | cut -d= -f2)"
+    if [ -n "$tok" ]; then
+        sed -i "s|\"url\": \"[^\"]*\"|\"url\": \"/?token=${tok}\"|" "$cfg" 2>/dev/null \
+            && log_msg "desktop entry now carries this start's launch token"
+    else
+        log_msg "no launch token in ${LOG_FILE}; desktop entry keeps its plain path"
+    fi
+}
+
+clear_ui_config_token() {
+    local cfg="${TRIM_APPDEST}/ui/config"
+    [ -f "$cfg" ] || return 0
+    sed -i "s|\"url\": \"[^\"]*\"|\"url\": \"/\"|" "$cfg" 2>/dev/null || true
+}
+
 # start_bg <command...>: start detached, return 0 as soon as it is alive.
 start_bg() {
     if is_running; then log_msg "already running (pid $(cat "${PID_FILE}"))"; return 0; fi

@@ -22,6 +22,9 @@ start_app() {
 
     patch_ui_config
     if start_bg bash "${LAUNCHER}"; then
+        # The desktop iframe has to carry this start's credential, or opening it
+        # from fnOS lands on dsh's 401 hint instead of the app.
+        patch_ui_config_token
         return 0
     fi
     echo "DS Bot 启动失败，请查看 ${LOG_FILE}" >"${TRIM_TEMP_LOGFILE}" 2>/dev/null
@@ -40,8 +43,8 @@ rotate_log() {
 
 case "$1" in
     start)   start_app ;;
-    stop)    stop_bg ;;
-    restart) stop_bg; sleep 1; start_app ;;
+    stop)    stop_bg; clear_ui_config_token ;;
+    restart) stop_bg; clear_ui_config_token; sleep 1; start_app ;;
     status)
         # 飞牛定期调 status 决定应用中心显示"运行中/已停止"。不能用 PID 文件做首判：
         # 调用者未必能读 $TRIM_PKGVAR（700），读不到就会把活着的进程判成停止。
