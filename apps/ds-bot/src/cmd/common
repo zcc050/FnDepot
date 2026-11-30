@@ -105,8 +105,11 @@ patch_ui_config() {
 patch_ui_config_token() {
     local cfg="${TRIM_APPDEST}/ui/config" tok=""
     [ -f "$cfg" ] || return 0
-    tok="$(grep -o 'token=[[:alnum:]_-]\{16,\}' "${LOG_FILE}" 2>/dev/null \
-        | tail -1 | cut -d= -f2)"
+    # Only the line dsh prints for its own web URL carries the launch token.
+    # Matching any "token=" also catches unrelated credentials (plugin stores,
+    # model API keys) earlier in the log, which would publish the wrong value.
+    tok="$(grep -o 'dsh web: https\?://[^ ]*[?&]token=[[:alnum:]_-]\{16,\}' "${LOG_FILE}" 2>/dev/null \
+        | tail -1 | sed 's/.*token=//')"
     if [ -n "$tok" ]; then
         sed -i "s|\"url\": \"[^\"]*\"|\"url\": \"/?token=${tok}\"|" "$cfg" 2>/dev/null \
             && log_msg "desktop entry now carries this start's launch token"
