@@ -857,6 +857,18 @@
               "size": 303474468
             }
           }
+        },
+        "0.4.2-3": {
+          "changelog": "修正远程入口白名单来源：改为按设备证书域名生成 <app> 与 <app>-main> 两个精确 authority，不读取需鉴权的接口；仍然只信任这两个 Host 并保留 token 登录。",
+          "updated_at": "2026-11-29T20:36:22.656Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.2-3/ds-bot-0.4.2-3-x86.fpk",
+              "sha256": "00e8d5fe696b84d0a82a20058292a881ee2e23f60cffe904220010a30d5f5609",
+              "size": 303478365
+            }
+          }
         }
       }
     }
