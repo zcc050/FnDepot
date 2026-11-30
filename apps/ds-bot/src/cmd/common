@@ -52,6 +52,19 @@ bind_addr() {
     lan_ip
 }
 
+# Ask the local app-center for this entry's concrete remote fnDomain. The response
+# is read-only device metadata; never build trust from an arbitrary request Host.
+fnos_remote_hosts() {
+    command -v curl >/dev/null 2>&1 || return 0
+    curl -fsS --max-time 3 http://127.0.0.1:5666/app-center/v1/app/installed 2>/dev/null |
+        python3 -c 'import json,sys; d=json.load(sys.stdin); rows=d if isinstance(d,list) else d.get("list",d.get("data",[]));
+for x in rows:
+ if x.get("appName")=="ds-bot":
+  for s in x.get("appServiceInfo",{}).get("services",[]):
+   h=s.get("urls",{}).get("host") or s.get("urls",{}).get("fnDomain");
+   if h: print(h)' 2>/dev/null
+}
+
 is_running() {
     [ -s "${PID_FILE}" ] || return 1
     kill -0 "$(cat "${PID_FILE}")" 2>/dev/null || { rm -f "${PID_FILE}"; return 1; }

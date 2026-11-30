@@ -45,5 +45,5 @@ DS Bot 与 dsh 的内部 bundle 必须成对升级。0.4.x 的 app 包固定配�
 
 - **当前发布 x86 包**。arm 走 `--arch arm`，未实测。
 - dsh 拒绝绑定 `0.0.0.0`（会报 "wildcard address ... not supported"，防止把 RCE 暴露到全网）。所以启动时绑定的是 NAS 的主网卡地址，用 `ip route get 1.1.1.1` 取。多网卡/多网段环境如果发现绑错地址，可以在 `cmd/launcher` 里用 `DSBOT_BIND` 环境变量覆盖。
-- 应用中心入口使用 iframe。反向代理/远程网关需将精确 Host authority 配置到 `DSBOT_TRUSTED_HOSTS` 环境项（空格分隔，支持显式端口）；不会自动信任未知转发 Host。网关的 iframe、认证 cookie 和 WebSocket 行为仍需在飞牛远程入口验收。
+- 应用中心入口使用 iframe。启动时从本机应用中心读取 DS Bot 远程入口 authority 并精确加入 `--trusted-host`；仍使用 dsh 的 token 登录和同源 Origin 检查，不接受任意 Host。FN Connect 对外页面还需使用已登录飞牛账号的浏览器验收。
 - 启动日志里会有 dsh 打印的 `?token=` 链接，属于正常行为，但意味着**日志文件等同于临时凭据**，别随手发出去。

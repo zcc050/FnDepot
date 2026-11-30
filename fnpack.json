@@ -845,6 +845,18 @@
               "size": 303482914
             }
           }
+        },
+        "0.4.2-2": {
+          "changelog": "Fix fnOS remote iframe Host fence: read the exact DS Bot fnDomain from the local app-center and trust only that authority; keep browser token and same-origin checks enabled.",
+          "updated_at": "2026-11-28T05:36:22.656Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.2-2/ds-bot-0.4.2-2-x86.fpk",
+              "sha256": "aeedf082ca475f57c37012b9ac72b8773f2b264301cb49bd989884ea560a4015",
+              "size": 303474468
+            }
+          }
         }
       }
     }

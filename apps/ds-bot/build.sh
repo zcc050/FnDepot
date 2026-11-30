@@ -123,5 +123,5 @@ chmod -R 755 "${SRC}/cmd"
 set_manifest "$SRC" version "$PKG_VER" platform "$ARCH"
 fnpack_build "$APP"
 publish "$APP" "$PKG_VER" \
-    "修复离线安装与升级迁移；跟进上游 ${VER}（dsh ${DSH_VERSION}，Node ${NODE_VERSION}）。浏览器前端已实测加载；设置模型 Key 后才能调用 Bot。远程 Host 必须显式配置 DSBOT_TRUSTED_HOSTS，飞牛 iframe/远程入口尚需实机验证。" \
+    "修复离线安装与升级迁移；跟进上游 ${VER}（dsh ${DSH_VERSION}，Node ${NODE_VERSION}）。浏览器前端已实测加载；设置模型 Key 后才能调用 Bot。飞牛远程 Host 只从本机应用中心入口读取并精确授权，仍需实机验证 FN Connect。" \
     "$PUBLISHED"

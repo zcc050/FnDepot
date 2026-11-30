@@ -51,7 +51,7 @@ log_msg "exec dsh web on ${HOST}:${PORT}"
 set -- --profile web --no-open --host "$HOST" --port "$PORT"
 # 远程代理 authority 必须由管理员精确配置，避免猜测域名造成 Host 伪造信任。
 SEEN_TRUSTED=""
-TRUSTED_LIST="${DSBOT_TRUSTED_HOSTS:-} $HOST $(lan_ip) localhost 127.0.0.1"
+TRUSTED_LIST="${DSBOT_TRUSTED_HOSTS:-} $HOST $(lan_ip) localhost 127.0.0.1 $(fnos_remote_hosts | tr '\n' ' ')"
 for trusted in $TRUSTED_LIST; do
     case " $SEEN_TRUSTED " in *" $trusted "*) continue ;; esac
     SEEN_TRUSTED="$SEEN_TRUSTED $trusted"
