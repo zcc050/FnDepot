@@ -41,11 +41,23 @@ if [ "$APP" = ds-bot ]; then
     TOKEN_URL=$(python3 - "$W/var/logs/${APP}.log" <<'PYEOF'
 import pathlib, re, sys
 text = re.sub(r"\x1b\[[0-9;]*m", "", pathlib.Path(sys.argv[1]).read_text(errors="replace"))
-urls = re.findall(r"https?://[^\s]+\?token=\S+", text)
+# 只认 dsh 自己那行 web URL：日志里别的 token= 可能是插件凭据或模型 key。
+urls = re.findall(r"dsh web: (https?://[^\s]*\?token=\S+)", text)
 print(urls[-1] if urls else "")
 PYEOF
 )
     [ -n "$TOKEN_URL" ] || { echo "FAIL no DS Bot launch token"; exit 1; }
+    # 桌面 iframe 打开 ui/config 的 url 时不自带凭据，所以 main 必须把本次启动的 token
+    # 写进入口，否则从飞牛桌面点进来只会停在 401。这一步之前不在冒烟范围内，
+    # 回写失效也能 PASS，等于白测。
+    ENTRY_URL=$(python3 -c 'import json,sys;print(list(json.load(open(sys.argv[1]))[".url"].values())[0].get("url",""))' "$W/dest/ui/config")
+    LOG_TOKEN="${TOKEN_URL##*token=}"
+    case "$ENTRY_URL" in
+        "/?token="*) ;;
+        *) echo "FAIL ui/config 入口没带 token（url=$ENTRY_URL）"; exit 1 ;;
+    esac
+    [ "${ENTRY_URL#/?token=}" = "$LOG_TOKEN" ] \
+        || { echo "FAIL ui/config 入口 token 与本次启动 token 不一致"; exit 1; }
     curl -fsS -c "$W/cj" -b "$W/cj" -o /dev/null --max-time 8 "$TOKEN_URL" \
         || { echo "FAIL DS Bot browser authentication"; exit 1; }
 fi
@@ -65,6 +77,11 @@ case "$code" in
 esac
 bash "$CMD/main" stop
 [ "$APP" != t3code ] || echo "== NOTE T3 Code: HTTP only; browser pairing is not verified"
+# 停了就不能继续对外发布一个已经失效的凭据。
+if [ "$APP" = ds-bot ]; then
+    STOPPED_URL=$(python3 -c 'import json,sys;print(list(json.load(open(sys.argv[1]))[".url"].values())[0].get("url",""))' "$W/dest/ui/config")
+    [ "$STOPPED_URL" = "/" ] || { echo "FAIL 停机后入口 token 未复位（url=$STOPPED_URL）"; exit 1; }
+fi
 sleep 2
 case "$APP" in
     alma) CHECK_PORTS="$PORT $((PORT+1))" ;;
