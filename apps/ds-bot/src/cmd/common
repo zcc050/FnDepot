@@ -68,7 +68,9 @@ fnos_remote_hosts() {
     fi
     for d in $doms; do
         case "$d" in
-            *.*) printf '%s\n' "${APPNAME}.${d}" "${APPNAME}-main.${d}" ;;
+            # Apex covers the desktop /app/<name>/ path proxy; the two prefixed
+            # forms cover the per-app subdomain entry. fnOS uses either.
+            *.*) printf '%s\n' "${d}" "${APPNAME}.${d}" "${APPNAME}-main.${d}" ;;
         esac
     done
 }

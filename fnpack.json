@@ -869,6 +869,18 @@
               "size": 303478365
             }
           }
+        },
+        "0.4.2-4": {
+          "changelog": "远程入口权威名单补上飞牛桌面走的主域（/app/ds-bot/ 路径代理），与 per-app 子域一并精确放行；不含通配符，其他 Host 仍被拒绝。",
+          "updated_at": "2026-11-30T05:20:00.000Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.2-4/ds-bot-0.4.2-4-x86.fpk",
+              "sha256": "0603f3c3ac385c16ebac4d49242a975dd595838bbb7c92871c16a14d5a03dd11",
+              "size": 303457111
+            }
+          }
         }
       }
     }
