@@ -110,11 +110,17 @@ patch_ui_config_token() {
     # model API keys) earlier in the log, which would publish the wrong value.
     tok="$(grep -o 'dsh web: https\?://[^ ]*[?&]token=[[:alnum:]_-]\{16,\}' "${LOG_FILE}" 2>/dev/null \
         | tail -1 | sed 's/.*token=//')"
-    if [ -n "$tok" ]; then
-        sed -i "s|\"url\": \"[^\"]*\"|\"url\": \"/?token=${tok}\"|" "$cfg" 2>/dev/null \
-            && log_msg "desktop entry now carries this start's launch token"
-    else
+    if [ -z "$tok" ]; then
         log_msg "no launch token in ${LOG_FILE}; desktop entry keeps its plain path"
+        return 0
+    fi
+    # Silent failure here would publish a package whose desktop entry is still
+    # "/", i.e. the exact 401 this whole path exists to fix. Sandboxes cannot
+    # reproduce an installed tree owned by another uid, so log the reason loudly.
+    if sed -i "s|\"url\": \"[^\"]*\"|\"url\": \"/?token=${tok}\"|" "$cfg" 2>/dev/null; then
+        log_msg "desktop entry now carries this start's launch token"
+    else
+        log_msg "FAIL cannot rewrite ${cfg} (owner $(stat -c %U:%G "$cfg" 2>/dev/null)); desktop entry stays on its plain path"
     fi
 }
 
