@@ -103,6 +103,18 @@
               "size": 251909992
             }
           }
+        },
+        "0.8.33-1": {
+          "changelog": "跟进上游 0.8.33：多 Agent 工作区与可视化工作流改进，详见 https://github.com/EKKOLearnAI/ekko-studio/releases/tag/v0.8.33",
+          "updated_at": "2026-12-01T01:03:37Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ekko-studio-v0.8.33-1/ekko-studio-0.8.33-1-x86.fpk",
+              "sha256": "be701a6e644f1b6488b47b288602a36063e951ad243a02f4b88b6daeb5589bd6",
+              "size": 252177440
+            }
+          }
         }
       }
     },
@@ -452,6 +464,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5228-3/magpie-0.1.5228-3-x86.fpk",
               "sha256": "82277e12f5d5cbe5290bc6a0f11030c751829743e3de27cee0a4ff2cf9c5da3c",
               "size": 42490270
+            }
+          }
+        },
+        "0.1.5264-3": {
+          "changelog": "跟进上游 0.1.5264：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5264",
+          "updated_at": "2026-12-01T08:14:30Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5264-3/magpie-0.1.5264-3-x86.fpk",
+              "sha256": "62381752be213697316157f7eb6ef9dbcb8fd3417769694af3e7532add2c1c0b",
+              "size": 42594832
             }
           }
         }
@@ -820,6 +844,18 @@
               "size": 239252224
             }
           }
+        },
+        "0.4.1393-2": {
+          "changelog": "跟进上游 0.4.1393：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
+          "updated_at": "2026-12-01T08:02:43Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1393-2/alma-0.4.1393-2-x86.fpk",
+              "sha256": "d5423a900e050a597353e68a8e789f8d9fe1cc9c68fdf06edc0243a0a3523020",
+              "size": 239238902
+            }
+          }
         }
       }
     },
@@ -975,6 +1011,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.3-10/ds-bot-0.4.3-10-x86.fpk",
               "sha256": "6c09841f72b5fe40cd4b5b173567921d6f1741dfbca79904565c939ddc429768",
               "size": 303946425
+            }
+          }
+        },
+        "0.4.3-11": {
+          "changelog": "修复飞牛远程访问(FN Connect)下插件/模型请求 HTTP 502、会话打不开、操作卡顿：回环转发 relay 由半双工改为全双工，正确转发分段到达的请求体与 WebSocket 客户端帧（此前只转发首个请求头，导致 /api RPC 与 remote.mux 卡死）。含 0.4.3-10 的陈旧 dsh-auth cookie 清理。设置模型 Key 后才能调用 Bot。",
+          "updated_at": "2026-11-29T22:54:22.238Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.3-11/ds-bot-0.4.3-11-x86.fpk",
+              "sha256": "78a176616e2382e057e4b873b6a684fa985bf07001142a9e219f0647fe5ca3b1",
+              "size": 303975103
             }
           }
         }

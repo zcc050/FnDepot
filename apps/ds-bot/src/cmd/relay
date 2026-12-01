@@ -68,6 +68,13 @@ function handle(client) {
       if (first) client.write(first);
       up.on("data", (d) => { if (!client.write(d)) up.pause(); });
       client.on("drain", () => up.resume());
+      // Keep the relay full-duplex. Only the first header buffer is written to dsh
+      // above; without forwarding the rest of the client stream, request bodies that
+      // arrive in a later TCP segment and every client-to-server WebSocket frame are
+      // silently dropped, so the api RPC and remote.mux stall (502 / session will not
+      // open). Mirror backpressure on the client side too.
+      client.on("data", (d) => { if (!up.write(d)) client.pause(); });
+      up.on("drain", () => client.resume());
       up.on("end", () => { try { client.end(); } catch (_) {} });
       client.on("end", () => { try { up.end(); } catch (_) {} });
       client.on("close", () => { try { up.destroy(); } catch (_) {} });
