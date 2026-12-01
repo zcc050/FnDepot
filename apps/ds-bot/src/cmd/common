@@ -28,6 +28,10 @@ mkdir -p "${LOG_DIR}" "${TRIM_PKGHOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" 
 
 # launcher_port comes from the wizard and changes when the user edits settings.
 PORT="${launcher_port:-13080}"
+# dsh rejects a wildcard bind and must not sit on the app-facing port: the relay
+# owns PORT on every interface (loopback for the fnOS remote proxy, LAN for direct
+# access) and forwards to dsh on this loopback-only internal port.
+DSH_PORT="${dsbot_dsh_port:-$((PORT + 1))}"
 
 log_msg() { echo "$(date '+%F %T') - $*" >>"${LOG_FILE}"; }
 # install_log goes to stderr so it lands in the installer's log view.
@@ -83,7 +87,7 @@ is_running() {
 service_ready() {
     command -v curl >/dev/null 2>&1 || return 0
     local code
-    code="$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://$(bind_addr):${PORT}/" 2>/dev/null)"
+    code="$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://127.0.0.1:${DSH_PORT}/" 2>/dev/null)"
     case "$code" in 200|302|401) return 0 ;; esac
     return 1
 }
@@ -133,7 +137,7 @@ clear_ui_config_token() {
 # start_bg <command...>: start detached, return 0 as soon as it is alive.
 start_bg() {
     if is_running; then log_msg "already running (pid $(cat "${PID_FILE}"))"; return 0; fi
-    log_msg "start: $* (bind $(bind_addr):${PORT})"
+    log_msg "start: $* (bind 127.0.0.1:${DSH_PORT})"
     ( cd "${SERVER_DIR}" && exec "$@" >>"${LOG_FILE}" 2>&1 ) &
     echo $! >"${PID_FILE}"
     local i
@@ -148,13 +152,6 @@ start_bg() {
 
 start_loopback_relay() {
     local relay_pid="" code=""
-    # When dsh already binds loopback (e.g. smoke pins DSBOT_BIND=127.0.0.1)
-    # the listener itself answers 127.0.0.1, so a relay would only collide.
-    case "$(bind_addr)" in
-        127.0.0.1|::1|localhost)
-            log_msg "bind address is loopback; desktop relay not needed"
-            return 0 ;;
-    esac
     if [ -s "${TRIM_PKGVAR}/ds-bot-relay.pid" ]; then
         relay_pid="$(cat "${TRIM_PKGVAR}/ds-bot-relay.pid")"
         kill -0 "$relay_pid" 2>/dev/null && return 0
@@ -166,8 +163,8 @@ start_loopback_relay() {
         log_msg "FAIL no launch token in ${LOG_FILE}; cannot bridge the desktop entry"
         return 1
     fi
-    log_msg "start loopback desktop relay 127.0.0.1:${PORT} -> $(bind_addr):${PORT}"
-    ( exec bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/relay" "${PORT}" "$(bind_addr)" "${PORT}" "$tok" >>"${LOG_FILE}" 2>&1 ) &
+    log_msg "start desktop relay 0.0.0.0:${PORT} -> 127.0.0.1:${DSH_PORT}"
+    ( exec bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/relay" "${PORT}" "127.0.0.1" "${DSH_PORT}" "$tok" "0.0.0.0" >>"${LOG_FILE}" 2>&1 ) &
     relay_pid=$!
     echo "$relay_pid" >"${TRIM_PKGVAR}/ds-bot-relay.pid"
     for _ in $(seq 1 20); do

@@ -20,6 +20,7 @@ LPORT="${1:?relay needs listen port}"
 THOST="${2:?relay needs target host}"
 TPORT="${3:?relay needs target port}"
 TOKEN="${4:-}"
+LHOST="${5:-127.0.0.1}"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NODE_BIN=""
@@ -34,7 +35,7 @@ if [ -z "$NODE_BIN" ] && command -v node >/dev/null 2>&1; then NODE_BIN="$(comma
 
 exec "$NODE_BIN" -e '
 const net = require("net");
-const [, , lp, th, tp, token] = process.argv;
+const [, , lp, th, tp, token, lh] = process.argv;
 const LP = Number(lp), TP = Number(tp);
 const END = Buffer.from("\r\n\r\n");
 
@@ -136,5 +137,5 @@ function handle(client) {
 process.on("uncaughtException", () => {});
 const srv = net.createServer(handle);
 srv.on("error", () => process.exit(1));
-srv.listen(LP, "127.0.0.1");
-' relay "$LPORT" "$THOST" "$TPORT" "$TOKEN"
+srv.listen(LP, lh || "127.0.0.1");
+' relay "$LPORT" "$THOST" "$TPORT" "$TOKEN" "$LHOST"

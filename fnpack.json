@@ -1025,6 +1025,18 @@
               "size": 303975103
             }
           }
+        },
+        "0.4.3-12": {
+          "changelog": "永久修复内网打开仍报 [dsh web authentication required]：此前 dsh 直接绑 LAN IP:13080，内网浏览器绕过只监听回环的 token 转发层，裸地址 401。现将 relay 改为监听 0.0.0.0:13080（内网与远程回环都经过它做 /?token= 跳转），dsh 改为回环内部端口 13081。内网/远程裸地址均自动换 cookie 进首页。含 0.4.3-10 陈旧 cookie 清理与 0.4.3-11 全双工修复。设置模型 Key 后才能调用 Bot。",
+          "updated_at": "2026-11-29T22:54:22.238Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.3-12/ds-bot-0.4.3-12-x86.fpk",
+              "sha256": "0b3bdb7c8f2422b4a8de2862ab59faafe19d47495343cd0c2699323c6fb56e87",
+              "size": 303966310
+            }
+          }
         }
       }
     }

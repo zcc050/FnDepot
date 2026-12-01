@@ -92,10 +92,17 @@ if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" = "127.0.0.1" ]; then
     # Sandbox pins dsh to loopback, so exercise the desktop relay explicitly:
     # relay must turn a bare "/" into 302 -> ?token=..., and the tokenized
     # first open must end at 200 with dsh's own cookie.
-    RL_PORT=$((PORT+1))
+    RL_PORT=$((PORT+2))
     RL_TOKEN=$(grep -o 'dsh web: https\?://[^ ]*[?&]token=[[:alnum:]_-]\{16,\}' "$W/var/logs/${APP}.log" | tail -1 | sed 's/.*token=//')
     [ -n "$RL_TOKEN" ] || { echo "FAIL no launch token for relay test"; exit 1; }
-    bash "$CMD/relay" "$RL_PORT" 127.0.0.1 "$PORT" "$RL_TOKEN" >>"$W/relay-test.log" 2>&1 &
+    # LAN address must also reach the real relay (main binds it on 0.0.0.0:PORT).
+    LANIP=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1);exit}}')
+    if [ -n "$LANIP" ]; then
+        LBC=$(curl -s -o /dev/null -m 4 -w '%{http_code}' "http://$LANIP:${PORT}/" || true)
+        [ "$LBC" = 302 ] || { echo "FAIL LAN bare / on $LANIP:${PORT} http=$LBC (want 302)"; exit 1; }
+        echo "== LAN bare / 302->token OK ($LANIP:${PORT})"
+    fi
+    bash "$CMD/relay" "$RL_PORT" 127.0.0.1 "$((PORT+1))" "$RL_TOKEN" >>"$W/relay-test.log" 2>&1 &
     RL_PID=$!
     RL_OK=0
     for _ in $(seq 1 40); do

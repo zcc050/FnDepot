@@ -21,6 +21,11 @@ start_app() {
         log_msg "FAIL port ${PORT} is held by another process"
         return 1
     fi
+    if port_in_use "${DSH_PORT}"; then
+        echo "内部端口 ${DSH_PORT} 已被占用，请在应用设置里换一个端口。" >"${TRIM_TEMP_LOGFILE}" 2>/dev/null
+        log_msg "FAIL internal port ${DSH_PORT} is held by another process"
+        return 1
+    fi
 
     patch_ui_config
     if start_bg bash "${LAUNCHER}"; then
