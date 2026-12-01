@@ -8,11 +8,14 @@
 # never places in its registered entry, so a bare "/" answers
 # "dsh web authentication required; reopen the URL printed by dsh web."
 #
-# Behaviour: transparent TCP forward. Only for a top-level GET of exactly "/"
-# does it inspect the upstream status; on 401 it replies 302 -> "/?token=<token>"
-# and lets dsh mint its own signed SameSite=Strict cookie. A valid cookie gets
-# 200 passed straight through, so there is no redirect loop. No auth bypass, no
-# Host-fence change, and the listener binds 127.0.0.1 only.
+# Behaviour: transparent TCP forward. For a GET of the root path (any query) it
+# inspects the upstream status; on 401 it replies 302 -> "/?token=<token>" and
+# lets dsh mint its own signed SameSite=Strict cookie. This must cover the root
+# path with a QUERY too: the fnOS/FN-Connect remote entry (and the phone webview)
+# often replays a root URL carrying a STALE ?token= from a previous dsh launch,
+# which dsh rejects with the 401 message; rewriting it to the current token heals
+# that. A valid token (303) or cookie (200) passes straight through, so there is
+# no redirect loop. No auth bypass, no Host-fence change, binds as given.
 #
 # Usage: relay <listen-port> <target-host> <target-port> <launch-token>
 set -u
@@ -59,7 +62,9 @@ function handle(client) {
     const head = buf.subarray(0, i).toString("latin1");
     const reqLine = (head.split("\r\n")[0] || "").split(" ");
     const method = reqLine[0], target = reqLine[1] || "";
-    const authHelp = Boolean(token) && method === "GET" && target === "/";
+    const qAt = target.indexOf("?");
+    const pathOnly = qAt < 0 ? target : target.slice(0, qAt);
+    const authHelp = Boolean(token) && method === "GET" && pathOnly === "/";
 
     const up = net.connect(TP, th, () => up.write(buf));
     let started = false;

@@ -120,6 +120,10 @@ if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" = "127.0.0.1" ]; then
     # Stale/foreign cookie must not dead-end at 401 (the real-world symptom).
     RL_STALE=$(curl -s -o /dev/null -w '%{http_code}' -H 'Cookie: dsh-auth-bogus=d4.x.y' "http://127.0.0.1:${RL_PORT}/" || true)
     [ "$RL_STALE" = 302 ] || { echo "FAIL relay with stale cookie http=$RL_STALE (want 302)"; kill $RL_PID 2>/dev/null; exit 1; }
+    # A root URL carrying a STALE ?token= (fnOS/FN-Connect remote replays one) must
+    # also 302 to the current token, not dead-end at dsh's 401.
+    RL_WTOK=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${RL_PORT}/?token=STALE_TOKEN_OLD" || true)
+    [ "$RL_WTOK" = 302 ] || { echo "FAIL relay stale-token-in-url http=$RL_WTOK (want 302)"; kill $RL_PID 2>/dev/null; exit 1; }
     # The stale cookie must be cleared so one follow lands on 200, not 401 again.
     RSJ="$W/cj-stale"; rm -f "$RSJ"
     curl -s -c "$RSJ" -b "$RSJ" -L -o /dev/null -m 10 -H 'Cookie: dsh-auth-bogus=d4.x.y' "http://127.0.0.1:${RL_PORT}/" || true
