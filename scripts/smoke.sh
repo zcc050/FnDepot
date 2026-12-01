@@ -23,13 +23,17 @@ export TRIM_APPDEST="$W/dest" TRIM_PKGVAR="$W/var" TRIM_PKGHOME="$W/home" launch
 export TRIM_TEMP_LOGFILE="$W/installer.log"
 # magpie 还要一个网关端口：冲烟时避开生产在用的 3425
 [ "$APP" = "magpie" ] && export MAGPIE_GATEWAY_PORT="${MAGPIE_GATEWAY_PORT:-$((PORT+100))}"
-# ds-bot 的 launcher 默认绑 LAN IP（dsh 拒绝 0.0.0.0），沙箱里改用 127.0.0.1 才能探测
+# ds-bot 的 launcher 默认绑 LAN IP（dsh 拒绝 0.0.0.0），沙箱里改用 127.0.0.1 才能探测。
 [ "$APP" = "ds-bot" ] && export DSBOT_BIND=127.0.0.1
 echo "== ${APP} $(basename "$FPK") port ${PORT}"
 bash "$CMD/install_init" >/dev/null 2>&1 || { echo "FAIL install_init"; exit 1; }
 bash "$CMD/install_callback" >/dev/null 2>&1 || { echo "FAIL install_callback"; exit 1; }
 
 bash "$CMD/main" start || { echo "FAIL start"; tail -20 "$W/var/logs/${APP}.log"; exit 1; }
+if [ "$APP" = ds-bot ]; then
+    RELAY_CODE=$(curl -s -o /dev/null -m 4 -w '%{http_code}' "http://127.0.0.1:${PORT}/" || true)
+    case "$RELAY_CODE" in 200|302|303|401) echo "== loopback relay http=${RELAY_CODE}" ;; *) echo "FAIL loopback relay http=${RELAY_CODE}"; exit 1 ;; esac
+fi
 
 # 端口与路径由 cmd/main 在启动后写入 ui/config（magpie 带 key，t3code 带配对令牌），启动后再读。
 URL=$(PORT="$PORT" python3 -c 'import json,os,sys;d=json.load(open(sys.argv[1]));e=list(d[".url"].values())[0];p=str(e["port"]).replace("${launcher_port}",os.environ["PORT"]);print(e.get("protocol","http")+"://127.0.0.1:"+p+e.get("url","/"))' "$W/dest/ui/config")
@@ -76,6 +80,10 @@ case "$code" in
     *) echo "FAIL http=$code"; tail -30 "$W/var/logs/${APP}.log"; exit 1 ;;
 esac
 bash "$CMD/main" stop
+if [ "$APP" = ds-bot ]; then
+    [ ! -f "$W/var/ds-bot-relay.pid" ] || { echo "FAIL relay pidfile remains after stop"; exit 1; }
+    ! ss -ltn | grep -q "127.0.0.1:${PORT} " || { echo "FAIL loopback relay port ${PORT} still listening"; exit 1; }
+fi
 [ "$APP" != t3code ] || echo "== NOTE T3 Code: HTTP only; browser pairing is not verified"
 # 停了就不能继续对外发布一个已经失效的凭据。
 if [ "$APP" = ds-bot ]; then

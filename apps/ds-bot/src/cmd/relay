@@ -1,0 +1,29 @@
+#!/bin/bash
+# Loopback front door for DS Bot.
+# fnOS's desktop proxy reaches local apps via 127.0.0.1. DSH rejects wildcard
+# binds, so launcher binds a concrete LAN IP; unlike Magpie's 0.0.0.0, that
+# listener isn't on loopback. This process forwards raw TCP on 127.0.0.1 only.
+# No DSH auth is bypassed and no external listener is added.
+set -u
+LPORT="${1:?relay needs listen port}"
+THOST="${2:?relay needs target host}"
+TPORT="${3:?relay needs target port}"
+NODE_BIN="${TRIM_APPDEST:-}/server/bin/node"
+if [ -x "$NODE_BIN" ]; then
+    exec "$NODE_BIN" -e '
+const net = require("net");
+const [ , , lp, th, tp ] = process.argv;
+const srv = net.createServer((c) => {
+  const up = net.connect(Number(tp), th, () => { c.pipe(up); up.pipe(c); });
+  up.on("error", () => c.destroy()); c.on("error", () => up.destroy());
+  c.on("close", () => up.destroy()); up.on("close", () => c.destroy());
+});
+srv.on("error", () => process.exit(1));
+srv.listen(Number(lp), "127.0.0.1");
+' relay "$LPORT" "$THOST" "$TPORT"
+fi
+if command -v socat >/dev/null 2>&1; then
+    exec socat "TCP-LISTEN:${LPORT},bind=127.0.0.1,reuseaddr,fork" "TCP:${THOST}:${TPORT}"
+fi
+echo "relay: no node or socat available" >&2
+exit 1

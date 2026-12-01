@@ -146,7 +146,42 @@ start_bg() {
     return 1
 }
 
+start_loopback_relay() {
+    local relay_pid="" code=""
+    if [ -s "${TRIM_PKGVAR}/ds-bot-relay.pid" ]; then
+        relay_pid="$(cat "${TRIM_PKGVAR}/ds-bot-relay.pid")"
+        kill -0 "$relay_pid" 2>/dev/null && return 0
+        rm -f "${TRIM_PKGVAR}/ds-bot-relay.pid"
+    fi
+    log_msg "start loopback desktop relay 127.0.0.1:${PORT} -> $(bind_addr):${PORT}"
+    ( exec bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/relay" "${PORT}" "$(bind_addr)" "${PORT}" >>"${LOG_FILE}" 2>&1 ) &
+    relay_pid=$!
+    echo "$relay_pid" >"${TRIM_PKGVAR}/ds-bot-relay.pid"
+    for _ in $(seq 1 20); do
+        kill -0 "$relay_pid" 2>/dev/null || { rm -f "${TRIM_PKGVAR}/ds-bot-relay.pid"; return 1; }
+        code="$(curl -s -o /dev/null -m 2 -w '%{http_code}' "http://127.0.0.1:${PORT}/" 2>/dev/null || true)"
+        case "$code" in 200|302|303|401) log_msg "loopback desktop relay ready (http=${code})"; return 0 ;; esac
+        sleep 0.25
+    done
+    kill "$relay_pid" 2>/dev/null || true
+    rm -f "${TRIM_PKGVAR}/ds-bot-relay.pid"
+    log_msg "FAIL loopback desktop relay not reachable (http=${code:-000})"
+    return 1
+}
+
 stop_bg() {
+    # Stop the optional loopback desktop relay first; caller may omit its pidfile.
+    local relay_pid_file="${1:-${TRIM_PKGVAR}/ds-bot-relay.pid}"
+    if [ -s "$relay_pid_file" ]; then
+        local relay_pid; relay_pid="$(cat "$relay_pid_file")"
+        kill "$relay_pid" 2>/dev/null || true
+        for _ in $(seq 1 10); do
+            if ! ss -ltn 2>/dev/null | awk -v p=":${PORT}" '$4 == "127.0.0.1" p {found=1} END {exit !found}'; then break; fi
+            sleep 0.2
+        done
+        rm -f "$relay_pid_file"
+        log_msg "loopback desktop relay stopped"
+    fi
     is_running || { log_msg "not running"; return 0; }
     local pid; pid=$(cat "${PID_FILE}")
     log_msg "stop (pid ${pid})"

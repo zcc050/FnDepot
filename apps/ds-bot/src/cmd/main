@@ -4,6 +4,8 @@
 source "$(dirname "$0")/common"
 
 LAUNCHER="$(cd "$(dirname "$0")" && pwd)/launcher"
+RELAY="$(cd "$(dirname "$0")" && pwd)/relay"
+RELAY_PID_FILE="${TRIM_PKGVAR}/ds-bot-relay.pid"
 
 start_app() {
     rotate_log
@@ -22,6 +24,13 @@ start_app() {
 
     patch_ui_config
     if start_bg bash "${LAUNCHER}"; then
+        # Reach the LAN-bound DSH listener through fnOS's loopback app proxy.
+        # Bind only to 127.0.0.1:PORT; DSH keeps its existing auth and Host fence.
+        if ! start_loopback_relay; then
+            log_msg "FAIL could not start loopback desktop relay"
+            stop_bg "${RELAY_PID_FILE}"
+            return 1
+        fi
         # The desktop iframe has to carry this start's credential, or opening it
         # from fnOS lands on dsh's 401 hint instead of the app.
         patch_ui_config_token
@@ -43,9 +52,18 @@ rotate_log() {
 
 case "$1" in
     start)   start_app ;;
-    stop)    stop_bg; clear_ui_config_token ;;
-    restart) stop_bg; clear_ui_config_token; sleep 1; start_app ;;
+    stop)
+        stop_bg "${RELAY_PID_FILE}"; clear_ui_config_token ;;
+    restart)
+        stop_bg "${RELAY_PID_FILE}"; clear_ui_config_token; sleep 1; start_app ;;
     status)
+        # Report stopped when the main service isn't listening, regardless of a stale relay.
+        # Remove the relay if its main endpoint disappeared.
+        if ! port_in_use "${PORT}"; then
+            stop_bg "${RELAY_PID_FILE}"
+            is_running && exit 4
+            exit 3
+        fi
         # 飞牛定期调 status 决定应用中心显示"运行中/已停止"。不能用 PID 文件做首判：
         # 调用者未必能读 $TRIM_PKGVAR（700），读不到就会把活着的进程判成停止。
         # 端口在监听与权限无关，优先用它。
