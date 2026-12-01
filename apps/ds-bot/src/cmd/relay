@@ -24,7 +24,17 @@ THOST="${2:?relay needs target host}"
 TPORT="${3:?relay needs target port}"
 TOKEN="${4:-}"
 
-NODE_BIN="${TRIM_APPDEST:-/vol1/@appcenter/ds-bot}/server/bin/node"
+# Find the bundled Node runtime. TRIM_APPDEST is authoritative when fnOS calls
+# us; fall back to well-known layouts and finally PATH so tests can run too.
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+NODE_BIN=""
+for c in \
+    "${TRIM_APPDEST:-}/server/bin/node" \
+    "${HERE}/../app/server/bin/node" \
+    "/vol1/@appcenter/ds-bot/server/bin/node"; do
+    if [ -x "$c" ]; then NODE_BIN="$c"; break; fi
+done
+if [ -z "$NODE_BIN" ] && command -v node >/dev/null 2>&1; then NODE_BIN="$(command -v node)"; fi
 if [ -x "$NODE_BIN" ]; then
     exec "$NODE_BIN" -e '
 const net = require("net");

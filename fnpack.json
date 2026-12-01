@@ -949,8 +949,8 @@
           "packages": {
             "x86": {
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.3-8/ds-bot-0.4.3-8-x86.fpk",
-              "sha256": "061f6ad9d2399667ccb268a98fb4bcf1b162c3b6b4a7ec4fb9bd6e0d09e07437",
-              "size": 303963477
+              "sha256": "cf8c691baa73b49cec1cfc6025d344e7849323cef51b7f7d78f9269694cec911",
+              "size": 303992224
             }
           }
         }
