@@ -1,21 +1,18 @@
 #!/bin/bash
 # Loopback front door for DS Bot (fnOS desktop entry bridge).
 #
-# Two facts force this design:
-#  1. dsh refuses a wildcard bind, so the launcher binds one concrete LAN IP.
-#     fnOS's desktop proxy reaches local apps over 127.0.0.1, so without a
-#     loopback listener the iframe gets connection refused (blank page).
-#  2. dsh authenticates every browser with a per-start launch token that is
-#     printed only on stdout. fnOS registers the app entry as "/" and does not
-#     sync a runtime rewrite of ui/config into its registry, so the iframe's
-#     first request has no token and dsh answers 401
-#     ("dsh web authentication required; reopen the URL printed by dsh web.").
+# fnOS opens the app entry as an iframe whose url is "/" and reaches local apps
+# over 127.0.0.1; the FN Connect remote route also terminates on loopback. dsh
+# refuses wildcard binds so it listens on one LAN IP only, hence this listener.
+# dsh additionally gates the browser with a per-start launch token that fnOS
+# never places in its registered entry, so a bare "/" answers
+# "dsh web authentication required; reopen the URL printed by dsh web."
 #
-# The relay therefore forwards bytes untouched EXCEPT one case: a first
-# document GET for exactly "/" that carries neither a token nor a session
-# cookie is answered with 302 to "/?token=<this start's token>". dsh then mints
-# its own signed SameSite=Strict cookie exactly as designed. Nothing is
-# bypassed: no Host fence change, no auth off, listener stays on 127.0.0.1.
+# Behaviour: transparent TCP forward. Only for a top-level GET of exactly "/"
+# does it inspect the upstream status; on 401 it replies 302 -> "/?token=<token>"
+# and lets dsh mint its own signed SameSite=Strict cookie. A valid cookie gets
+# 200 passed straight through, so there is no redirect loop. No auth bypass, no
+# Host-fence change, and the listener binds 127.0.0.1 only.
 #
 # Usage: relay <listen-port> <target-host> <target-port> <launch-token>
 set -u
@@ -24,8 +21,6 @@ THOST="${2:?relay needs target host}"
 TPORT="${3:?relay needs target port}"
 TOKEN="${4:-}"
 
-# Find the bundled Node runtime. TRIM_APPDEST is authoritative when fnOS calls
-# us; fall back to well-known layouts and finally PATH so tests can run too.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NODE_BIN=""
 for c in \
@@ -35,72 +30,88 @@ for c in \
     if [ -x "$c" ]; then NODE_BIN="$c"; break; fi
 done
 if [ -z "$NODE_BIN" ] && command -v node >/dev/null 2>&1; then NODE_BIN="$(command -v node)"; fi
-if [ -x "$NODE_BIN" ]; then
-    exec "$NODE_BIN" -e '
+[ -n "$NODE_BIN" ] || { echo "relay: no node runtime available" >&2; exit 1; }
+
+exec "$NODE_BIN" -e '
 const net = require("net");
 const [, , lp, th, tp, token] = process.argv;
 const LP = Number(lp), TP = Number(tp);
+const END = Buffer.from("\r\n\r\n");
 
 function handle(client) {
   let buf = Buffer.alloc(0);
-  let decided = false;
+  let finished = false;
+  const stop = () => {
+    if (finished) return;
+    finished = true;
+    try { client.destroy(); } catch (_) {}
+  };
 
   const onData = (chunk) => {
-    if (decided) return;
+    if (finished) return;
     buf = Buffer.concat([buf, chunk]);
-    const end = buf.indexOf("\r\n\r\n");
-    if (end < 0) {
-      if (buf.length > 65536) { client.destroy(); }
-      return;
-    }
-    decided = true;
+    if (buf.length > 131072) { stop(); return; }
+    const i = buf.indexOf(END);
+    if (i < 0) return;
     client.removeListener("data", onData);
-    const head = buf.subarray(0, end).toString("latin1");
-    const lines = head.split("\r\n");
-    const [method, target] = (lines[0] || "").split(" ");
-    const lower = head.toLowerCase();
-    const hasCookie = /\r\ncookie:/.test(lower);
-    const hasToken = method === "GET" && /[?&]token=/.test(target || "");
 
-    if (token && method === "GET" && target === "/" && !hasCookie && !hasToken) {
-      // Only the very first document load; dsh still issues the real cookie.
-      client.end(
-        "HTTP/1.1 302 Found\r\n" +
-        "Location: /?token=" + encodeURIComponent(token) + "\r\n" +
-        "Cache-Control: no-store\r\n" +
-        "Content-Length: 0\r\n" +
-        "Connection: close\r\n\r\n"
-      );
-      return;
-    }
+    const head = buf.subarray(0, i).toString("latin1");
+    const reqLine = (head.split("\r\n")[0] || "").split(" ");
+    const method = reqLine[0], target = reqLine[1] || "";
+    const authHelp = Boolean(token) && method === "GET" && target === "/";
 
-    const up = net.connect(TP, th, () => {
-      up.write(buf);
-      client.removeListener("end", onEnd);
-      client.pipe(up);
-      up.pipe(client);
-    });
-    up.on("error", () => client.destroy());
-    client.on("error", () => up.destroy());
-    client.on("close", () => up.destroy());
-    up.on("close", () => client.destroy());
-    const onEnd = () => up.end();
-    client.on("end", onEnd);
+    const up = net.connect(TP, th, () => up.write(buf));
+    let started = false;
+
+    const relay = (first) => {
+      started = true;
+      if (first) client.write(first);
+      up.on("data", (d) => { if (!client.write(d)) up.pause(); });
+      client.on("drain", () => up.resume());
+      up.on("end", () => { try { client.end(); } catch (_) {} });
+      client.on("end", () => { try { up.end(); } catch (_) {} });
+      client.on("close", () => { try { up.destroy(); } catch (_) {} });
+      up.on("close", () => { try { client.destroy(); } catch (_) {} });
+    };
+
+    up.on("error", stop);
+    client.on("error", stop);
+    client.on("close", () => { if (!started) { try { up.destroy(); } catch (_) {} } });
+
+    if (!authHelp) { relay(null); return; }
+
+    let head2 = Buffer.alloc(0);
+    const onUp = (d) => {
+      head2 = Buffer.concat([head2, d]);
+      const j = head2.indexOf(END);
+      if (j < 0) { if (head2.length > 131072) { try { up.destroy(); } catch (_) {} stop(); } return; }
+      up.removeListener("data", onUp);
+      const st = /^HTTP\/1\.[01] (\d{3})/.exec(head2.subarray(0, j).toString("latin1"));
+      if (st && st[1] === "401") {
+        // Answer ourselves, then drop the upstream connection.
+        finished = true;
+        try {
+          client.end(
+            "HTTP/1.1 302 Found\r\n" +
+            "Location: /?token=" + encodeURIComponent(token) + "\r\n" +
+            "Cache-Control: no-store\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+          );
+        } catch (_) {}
+        try { up.destroy(); } catch (_) {}
+        return;
+      }
+      relay(head2);
+    };
+    up.on("data", onUp);
   };
 
   client.on("data", onData);
-  client.on("error", () => client.destroy());
+  client.on("error", stop);
+  client.on("close", () => { if (!finished && buf.length === 0) stop(); });
 }
 
+process.on("uncaughtException", () => {});
 const srv = net.createServer(handle);
 srv.on("error", () => process.exit(1));
 srv.listen(LP, "127.0.0.1");
 ' relay "$LPORT" "$THOST" "$TPORT" "$TOKEN"
-fi
-
-if command -v socat >/dev/null 2>&1; then
-    echo "relay: node runtime missing, socat fallback cannot inject the launch token" >&2
-    exit 1
-fi
-echo "relay: no node runtime available" >&2
-exit 1

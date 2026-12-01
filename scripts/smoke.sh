@@ -108,10 +108,16 @@ if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" = "127.0.0.1" ]; then
     case "$RL_LOC" in */\?token=*) : ;; *) echo "FAIL relay redirect lacks token: $RL_LOC"; kill $RL_PID 2>/dev/null; exit 1 ;; esac
     RJ="$W/cj-relay"; rm -f "$RJ"
     curl -s -c "$RJ" -b "$RJ" -L -o /dev/null -m 10 "http://127.0.0.1:${RL_PORT}/" || true
-    RL_FINAL=$(curl -s -b "$RJ" -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1:${RL_PORT}/")
+    RL_FINAL=$(curl -s -b "$RJ" -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1:${RL_PORT}/" || true)
+    [ "$RL_FINAL" = 200 ] || { echo "FAIL relay authenticated entry http=$RL_FINAL"; kill $RL_PID 2>/dev/null; exit 1; }
+    # Stale/foreign cookie must not dead-end at 401 (the real-world symptom).
+    RL_STALE=$(curl -s -o /dev/null -w '%{http_code}' -H 'Cookie: dsh-auth-bogus=d4.x.y' "http://127.0.0.1:${RL_PORT}/" || true)
+    [ "$RL_STALE" = 302 ] || { echo "FAIL relay with stale cookie http=$RL_STALE (want 302)"; kill $RL_PID 2>/dev/null; exit 1; }
+    # Repeated open with a valid cookie must stay 200 with no redirect loop.
+    RL_AGAIN=$(curl -s -b "$RJ" -o /dev/null -w '%{num_redirects} %{http_code}' "http://127.0.0.1:${RL_PORT}/" || true)
     kill $RL_PID 2>/dev/null
-    [ "$RL_FINAL" = 200 ] || { echo "FAIL relay authenticated entry http=$RL_FINAL"; exit 1; }
-    echo "== desktop relay 302->token->200 OK"
+    [ "$RL_AGAIN" = "0 200" ] || { echo "FAIL relay valid-cookie reopen '$RL_AGAIN'"; exit 1; }
+    echo "== desktop relay 302->token->200 OK (stale cookie also redirected, no loop)"
 fi
 bash "$CMD/main" stop
 if [ "$APP" = ds-bot ]; then
