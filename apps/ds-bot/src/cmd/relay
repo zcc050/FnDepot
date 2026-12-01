@@ -90,11 +90,27 @@ function handle(client) {
       if (st && st[1] === "401") {
         // Answer ourselves, then drop the upstream connection.
         finished = true;
+        // Expire any dsh session cookies this browser sent: a cookie minted for a
+        // previous start (or a different authority) is what turns the entry into
+        // a permanent 401. The token redirect then mints a good one.
+        const cookies = [];
+        const re = /(?:^|\n)cookie:\s*([^\n]*)/gi;
+        let cm;
+        while ((cm = re.exec(head)) !== null) {
+          for (const pair of cm[1].split(";")) {
+            const name = pair.split("=")[0].trim();
+            if (name.startsWith("dsh-auth-")) {
+              cookies.push("Set-Cookie: " + name + "=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict");
+            }
+          }
+        }
         try {
           client.end(
             "HTTP/1.1 302 Found\r\n" +
             "Location: /?token=" + encodeURIComponent(token) + "\r\n" +
-            "Cache-Control: no-store\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            "Cache-Control: no-store\r\n" +
+            (cookies.length ? cookies.join("\r\n") + "\r\n" : "") +
+            "Content-Length: 0\r\nConnection: close\r\n\r\n"
           );
         } catch (_) {}
         try { up.destroy(); } catch (_) {}
