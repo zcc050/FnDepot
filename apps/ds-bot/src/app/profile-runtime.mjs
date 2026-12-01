@@ -14,6 +14,23 @@ const read = p => fs.readFileSync(p, 'utf8');
 const exists = p => { try { fs.lstatSync(p); return true; } catch (e) { if(e.code==='ENOENT') return false; throw e; } };
 const version = JSON.parse(read(path.join(managed, 'package.json'))).version;
 if (!fs.statSync(tgz).isFile()) throw new Error('bundled plugin tarball missing');
+// Align pnpm's store with a directory we own under DSH_HOME. The shipped template
+// was built against the packaging host's pnpm store; on the target that path is
+// absent/unreadable, so pnpm refuses every operation (ERR_PNPM_UNEXPECTED_STORE),
+// which broke the in-app plugin manager. Rewrite the recorded storeDir and pin the
+// store-dir so plugin add/remove runs against a store we can actually use.
+const dshHome = path.dirname(path.dirname(profile));
+const pnpmStore = path.join(dshHome, '.pnpm-store');
+fs.mkdirSync(pnpmStore, { recursive: true, mode: 0o700 });
+const npmrcFile = path.join(profile, '.npmrc');
+const npmrcText = `store-dir=${pnpmStore}\n`;
+if (!exists(npmrcFile) || read(npmrcFile) !== npmrcText) fs.writeFileSync(npmrcFile, npmrcText);
+const modulesYaml = path.join(profile, 'node_modules', '.modules.yaml');
+if (exists(modulesYaml)) {
+  const y = read(modulesYaml);
+  const y2 = y.replace(/^storeDir: .*$/m, 'storeDir: ' + pnpmStore);
+  if (y2 !== y) fs.writeFileSync(modulesYaml, y2);
+}
 const pkgFile = path.join(profile, 'package.json'), lockFile = path.join(profile, 'pnpm-lock.yaml');
 const pkg = JSON.parse(read(pkgFile));
 const oldLock = exists(lockFile) ? yaml.load(read(lockFile)) : {};

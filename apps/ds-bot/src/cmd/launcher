@@ -16,6 +16,7 @@ export PATH="${SERVER}/bin:${PATH}"
 export NODE_ENV=production
 export npm_config_cache="${DSH_HOME}/.npm-cache"
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+export npm_config_store_dir="${DSH_HOME}/.pnpm-store"
 
 [ -x "${SERVER}/bin/dsh" ] || { log_msg "ERROR ${SERVER}/bin/dsh 缺失"; exit 1; }
 

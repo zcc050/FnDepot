@@ -61,6 +61,23 @@ mkdir -p "${S}"
   && NPM_CONFIG_CACHE="${CACHE}/npm" "${CACHE}/node-v${NODE_VERSION}-${NODESLUG}/bin/npm" \
        install "@deepseek-ai/dsh@${DSH_VERSION}" --registry "$NPM_REGISTRY" \
        --omit=dev --no-audit --no-fund ) >/dev/null || { echo "dsh 安装失败" >&2; exit 1; }
+# 2c. Polyfill AbortSignal.any/timeout into the served index.html <head>. The dsh
+# web client (api-gateway client.browser.js) calls AbortSignal.any for streaming RPC;
+# older browsers / fnOS webviews (Chrome<116, Safari<17.4, FF<124) lack it, so actions
+# like "add workspace" fail with 'AbortSignal.any is not a function'. This shim runs
+# before the deferred module bundles and is a no-op on modern browsers.
+IDX="${S}/node_modules/@deepseek-ai/dsh-web-frontend/dist/index.html"
+if [ -f "$IDX" ]; then
+python3 - "$IDX" <<'PYEOF'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+if 'data-dsh-abortsignal-polyfill' not in s:
+    poly='<script data-dsh-abortsignal-polyfill>(function(){try{if(typeof AbortSignal==="undefined")return;if(typeof AbortSignal.any!=="function"){AbortSignal.any=function(list){var c=new AbortController();try{for(var i=0;i<list.length;i++){var sig=list[i];if(!sig)continue;if(sig.aborted){c.abort(sig.reason);return c.signal;}(function(s){s.addEventListener("abort",function(){c.abort(s.reason);},{once:true});})(sig);}}catch(e){}return c.signal;};}if(typeof AbortSignal.timeout!=="function"){AbortSignal.timeout=function(ms){var c=new AbortController();setTimeout(function(){try{c.abort(new DOMException("TimeoutError","TimeoutError"));}catch(e){c.abort();}},ms);return c.signal;};}}catch(e){}})();</script>'
+    s=s.replace('<head>','<head>'+poly,1); open(p,'w',encoding='utf-8').write(s); print('  injected AbortSignal polyfill')
+else:
+    print('  AbortSignal polyfill already present')
+PYEOF
+fi
 
 # 2b. primitives 是浏览器 bootstrap 的 seed，不需要服务端补装。
 # computer-use registry 由 rc.5 的 cua-bundle 提供；原生桌面 driver 仅按需装，

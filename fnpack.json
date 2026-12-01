@@ -1037,6 +1037,18 @@
               "size": 303966310
             }
           }
+        },
+        "0.4.3-13": {
+          "changelog": "修复 0.4.3-12 反馈的两个问题：1) 加工作区/部分操作报 [AbortSignal.any is not a function]——在 dsh Web 入口 index.html 注入 AbortSignal.any/timeout polyfill，兼容旧浏览器/飞牛 webview（Chrome<116 等）；2) 插件管理报 [ERR_PNPM_UNEXPECTED_STORE]——把 pnpm store 对齐到应用自有的 DSH_HOME/.pnpm-store，并重写 node_modules/.modules.yaml 的 storeDir、写入 .npmrc，消除构建机 store 路径泄漏。含 0.4.3-12 内网 401 拓扑修复与 0.4.3-11 全双工修复。",
+          "updated_at": "2026-11-29T22:54:22.238Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.3-13/ds-bot-0.4.3-13-x86.fpk",
+              "sha256": "1c790f6dc825c857865266a57116b318bd7321dbc986b50ab9a9db15ef254804",
+              "size": 303992651
+            }
+          }
         }
       }
     }

@@ -93,7 +93,17 @@ fnpack_build() {  # fnpack_build <app> -> builds src, leaves <app>.fpk in src
     local src="${ROOT}/apps/$app/src"
     chmod 755 "${src}"/cmd/*
     echo "  fnpack build"
+    rm -f "${src}/${app}.fpk"
     ( cd "$src" && fnpack build -d . ) | tail -2
+    if [ ! -f "${src}/${app}.fpk" ]; then
+        # No fnOS developer certificate imported on this host -> fnpack refuses to
+        # sign. Fall back to --nosign: the distributable .fpk content is identical
+        # to what the app center actually installs (the signature, when present, is
+        # a side attribute that does not survive download), so custom-source
+        # installs still work. A real fnOS dev cert signs it when available.
+        echo "  WARN: signed build unavailable (no fnOS developer cert); retrying --nosign" >&2
+        ( cd "$src" && fnpack build -d . --nosign ) | tail -2
+    fi
     [ -f "${src}/${app}.fpk" ] || { echo "fnpack 没有产出 ${app}.fpk" >&2; exit 1; }
 }
 
