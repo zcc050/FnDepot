@@ -1049,6 +1049,18 @@
               "size": 303992651
             }
           }
+        },
+        "0.4.3-14": {
+          "changelog": "修复 0.4.3-13 反馈的两个问题：1) 插件安装报 [spawnSync npm ENOENT]——包内只带 node/pnpm、缺 npm，而 pnpm 把 view 等转发给 npm CLI、插件管理器直接跑 npm view；现打包 node 自带的 npm/npx（server/bin + lib/node_modules）。2) 新建会话报 [promise.withResolvers is not a function]——dsh 前端用 Promise.withResolvers（ES2024），旧浏览器缺；已在 index.html 注入 Promise.withResolvers（连同 AbortSignal.any/timeout）polyfill。含 0.4.3-13 的插件 pnpm store 对齐与内网 401 拓扑修复。",
+          "updated_at": "2026-11-29T22:54:22.238Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.3-14/ds-bot-0.4.3-14-x86.fpk",
+              "sha256": "adeeec2a6ca76de27d481be6658eeec0f2e27ad8767f2225e0ef2ee9d720e5c6",
+              "size": 307058978
+            }
+          }
         }
       }
     }

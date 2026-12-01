@@ -53,6 +53,19 @@ NBIN="${CACHE}/node-v${NODE_VERSION}-${NODESLUG}/bin/node"
 [ -x "$NBIN" ] || { echo "解包后找不到 node: $NBIN" >&2; exit 1; }
 cp "$NBIN" "${S}/bin/node"
 chmod 755 "${S}/bin/node"
+# Bundled pnpm delegates commands it does not implement (e.g. `pnpm view`) to the
+# npm CLI, and dsh's plugin manager runs `npm view <pkg>` to fetch plugin metadata.
+# The node tarball ships npm; copy it in or plugin install dies with
+# `spawnSync npm ENOENT`. (17MB; needed for in-app plugin management.)
+NODEDIST="${CACHE}/node-v${NODE_VERSION}-${NODESLUG}"
+if [ -d "${NODEDIST}/lib/node_modules/npm" ]; then
+    mkdir -p "${S}/lib/node_modules"
+    cp -a "${NODEDIST}/lib/node_modules/npm" "${S}/lib/node_modules/npm"
+    ln -sfn ../lib/node_modules/npm/bin/npm-cli.js "${S}/bin/npm"
+    ln -sfn ../lib/node_modules/npm/bin/npx-cli.js "${S}/bin/npx"
+else
+    echo "WARN: node dist npm not found; plugin manager may fail to resolve plugins" >&2
+fi
 
 # 2. dsh 本体（含 90 个依赖）
 echo "  npm install @deepseek-ai/dsh@${DSH_VERSION}"
@@ -61,7 +74,7 @@ mkdir -p "${S}"
   && NPM_CONFIG_CACHE="${CACHE}/npm" "${CACHE}/node-v${NODE_VERSION}-${NODESLUG}/bin/npm" \
        install "@deepseek-ai/dsh@${DSH_VERSION}" --registry "$NPM_REGISTRY" \
        --omit=dev --no-audit --no-fund ) >/dev/null || { echo "dsh 安装失败" >&2; exit 1; }
-# 2c. Polyfill AbortSignal.any/timeout into the served index.html <head>. The dsh
+# 2c. Polyfill AbortSignal.any/timeout AND Promise.withResolvers into the served index.html <head>. The dsh
 # web client (api-gateway client.browser.js) calls AbortSignal.any for streaming RPC;
 # older browsers / fnOS webviews (Chrome<116, Safari<17.4, FF<124) lack it, so actions
 # like "add workspace" fail with 'AbortSignal.any is not a function'. This shim runs
@@ -71,11 +84,11 @@ if [ -f "$IDX" ]; then
 python3 - "$IDX" <<'PYEOF'
 import sys
 p=sys.argv[1]; s=open(p,encoding='utf-8').read()
-if 'data-dsh-abortsignal-polyfill' not in s:
-    poly='<script data-dsh-abortsignal-polyfill>(function(){try{if(typeof AbortSignal==="undefined")return;if(typeof AbortSignal.any!=="function"){AbortSignal.any=function(list){var c=new AbortController();try{for(var i=0;i<list.length;i++){var sig=list[i];if(!sig)continue;if(sig.aborted){c.abort(sig.reason);return c.signal;}(function(s){s.addEventListener("abort",function(){c.abort(s.reason);},{once:true});})(sig);}}catch(e){}return c.signal;};}if(typeof AbortSignal.timeout!=="function"){AbortSignal.timeout=function(ms){var c=new AbortController();setTimeout(function(){try{c.abort(new DOMException("TimeoutError","TimeoutError"));}catch(e){c.abort();}},ms);return c.signal;};}}catch(e){}})();</script>'
-    s=s.replace('<head>','<head>'+poly,1); open(p,'w',encoding='utf-8').write(s); print('  injected AbortSignal polyfill')
+if 'data-dsh-es2024-polyfill' not in s:
+    poly='<script data-dsh-es2024-polyfill>(function(){try{if(typeof AbortSignal!=="undefined"){if(typeof AbortSignal.any!=="function"){AbortSignal.any=function(list){var c=new AbortController();try{for(var i=0;i<list.length;i++){var sig=list[i];if(!sig)continue;if(sig.aborted){c.abort(sig.reason);return c.signal;}(function(s){s.addEventListener("abort",function(){c.abort(s.reason);},{once:true});})(sig);}}catch(e){}return c.signal;};}if(typeof AbortSignal.timeout!=="function"){AbortSignal.timeout=function(ms){var c=new AbortController();setTimeout(function(){try{c.abort(new DOMException("TimeoutError","TimeoutError"));}catch(e){c.abort();}},ms);return c.signal;};}}if(typeof Promise.withResolvers!=="function"){Promise.withResolvers=function(){var resolve,reject;var promise=new Promise(function(res,rej){resolve=res;reject=rej;});return {promise:promise,resolve:resolve,reject:reject};};}}catch(e){}})();</script>'
+    s=s.replace('<head>','<head>'+poly,1); open(p,'w',encoding='utf-8').write(s); print('  injected ES2024 polyfills (AbortSignal.any/timeout, Promise.withResolvers)')
 else:
-    print('  AbortSignal polyfill already present')
+    print('  ES2024 polyfills already present')
 PYEOF
 fi
 
