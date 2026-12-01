@@ -17,18 +17,20 @@ if (!fs.statSync(tgz).isFile()) throw new Error('bundled plugin tarball missing'
 // Align pnpm's store with a directory we own under DSH_HOME. The shipped template
 // was built against the packaging host's pnpm store; on the target that path is
 // absent/unreadable, so pnpm refuses every operation (ERR_PNPM_UNEXPECTED_STORE),
-// which broke the in-app plugin manager. Rewrite the recorded storeDir and pin the
-// store-dir so plugin add/remove runs against a store we can actually use.
+// which broke the in-app plugin manager. pnpm's effective store is <store-dir>/v10
+// (it appends the store layout version) and .modules.yaml records that FINAL path,
+// so point .npmrc store-dir at the base but the recorded storeDir at the versioned path.
 const dshHome = path.dirname(path.dirname(profile));
-const pnpmStore = path.join(dshHome, '.pnpm-store');
-fs.mkdirSync(pnpmStore, { recursive: true, mode: 0o700 });
+const pnpmStoreBase = path.join(dshHome, '.pnpm-store');
+const pnpmStoreDir = path.join(pnpmStoreBase, 'v10');
+fs.mkdirSync(pnpmStoreDir, { recursive: true, mode: 0o700 });
 const npmrcFile = path.join(profile, '.npmrc');
-const npmrcText = `store-dir=${pnpmStore}\n`;
+const npmrcText = `store-dir=${pnpmStoreBase}\n`;
 if (!exists(npmrcFile) || read(npmrcFile) !== npmrcText) fs.writeFileSync(npmrcFile, npmrcText);
 const modulesYaml = path.join(profile, 'node_modules', '.modules.yaml');
 if (exists(modulesYaml)) {
   const y = read(modulesYaml);
-  const y2 = y.replace(/^storeDir: .*$/m, 'storeDir: ' + pnpmStore);
+  const y2 = y.replace(/^storeDir: .*$/m, 'storeDir: ' + pnpmStoreDir);
   if (y2 !== y) fs.writeFileSync(modulesYaml, y2);
 }
 const pkgFile = path.join(profile, 'package.json'), lockFile = path.join(profile, 'pnpm-lock.yaml');

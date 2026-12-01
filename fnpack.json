@@ -1061,6 +1061,18 @@
               "size": 307058978
             }
           }
+        },
+        "0.4.3-15": {
+          "changelog": "修复插件安装仍报 [ERR_PNPM_UNEXPECTED_STORE]：pnpm 实际 store 是 <store-dir>/v10（会追加版本段），上一版把 .modules.yaml 的 storeDir 记成了 <store-dir> 基路径，两边差个 /v10 仍不匹配。现 .npmrc store-dir 用基路径、.modules.yaml storeDir 用基路径/v10，与 pnpm 判定完全一致。含 0.4.3-14 的 npm 打包与 AbortSignal/Promise.withResolvers polyfill。",
+          "updated_at": "2026-11-29T22:54:22.238Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.3-15/ds-bot-0.4.3-15-x86.fpk",
+              "sha256": "59cdd77a2dbebe3dec63a73c6355547f5c9a7f66fdf2dc6b84a542e8297ecd69",
+              "size": 307013792
+            }
+          }
         }
       }
     }

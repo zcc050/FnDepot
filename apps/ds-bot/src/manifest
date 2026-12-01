@@ -1,5 +1,5 @@
 appname               = ds-bot
-version               = 0.4.3-14
+version               = 0.4.3-15
 display_name          = DS Bot
 desc                  = 基于 DeepSeekRuntime（dsh）的开源 Bot 框架，可创建长期在线的 bot 与群聊，Web 界面管理；包内自带 Node 运行时与 dsh，首次启动无需联网
 platform              = x86
