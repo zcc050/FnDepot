@@ -148,19 +148,33 @@ start_bg() {
 
 start_loopback_relay() {
     local relay_pid="" code=""
+    # When dsh already binds loopback (e.g. smoke pins DSBOT_BIND=127.0.0.1)
+    # the listener itself answers 127.0.0.1, so a relay would only collide.
+    case "$(bind_addr)" in
+        127.0.0.1|::1|localhost)
+            log_msg "bind address is loopback; desktop relay not needed"
+            return 0 ;;
+    esac
     if [ -s "${TRIM_PKGVAR}/ds-bot-relay.pid" ]; then
         relay_pid="$(cat "${TRIM_PKGVAR}/ds-bot-relay.pid")"
         kill -0 "$relay_pid" 2>/dev/null && return 0
         rm -f "${TRIM_PKGVAR}/ds-bot-relay.pid"
     fi
+    local tok=""
+    tok="$(grep -o 'dsh web: https\?://[^ ]*[?&]token=[[:alnum:]_-]\{16,\}' "${LOG_FILE}" 2>/dev/null | tail -1 | sed 's/.*token=//')"
+    if [ -z "$tok" ]; then
+        log_msg "FAIL no launch token in ${LOG_FILE}; cannot bridge the desktop entry"
+        return 1
+    fi
     log_msg "start loopback desktop relay 127.0.0.1:${PORT} -> $(bind_addr):${PORT}"
-    ( exec bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/relay" "${PORT}" "$(bind_addr)" "${PORT}" >>"${LOG_FILE}" 2>&1 ) &
+    ( exec bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/relay" "${PORT}" "$(bind_addr)" "${PORT}" "$tok" >>"${LOG_FILE}" 2>&1 ) &
     relay_pid=$!
     echo "$relay_pid" >"${TRIM_PKGVAR}/ds-bot-relay.pid"
     for _ in $(seq 1 20); do
         kill -0 "$relay_pid" 2>/dev/null || { rm -f "${TRIM_PKGVAR}/ds-bot-relay.pid"; return 1; }
         code="$(curl -s -o /dev/null -m 2 -w '%{http_code}' "http://127.0.0.1:${PORT}/" 2>/dev/null || true)"
-        case "$code" in 200|302|303|401) log_msg "loopback desktop relay ready (http=${code})"; return 0 ;; esac
+        # First-open must be our 302 to the token; 401 means the bridge lost the token.
+        case "$code" in 302) log_msg "loopback desktop relay ready (http=${code})"; return 0 ;; esac
         sleep 0.25
     done
     kill "$relay_pid" 2>/dev/null || true

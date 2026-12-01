@@ -30,9 +30,11 @@ bash "$CMD/install_init" >/dev/null 2>&1 || { echo "FAIL install_init"; exit 1; 
 bash "$CMD/install_callback" >/dev/null 2>&1 || { echo "FAIL install_callback"; exit 1; }
 
 bash "$CMD/main" start || { echo "FAIL start"; tail -20 "$W/var/logs/${APP}.log"; exit 1; }
-if [ "$APP" = ds-bot ]; then
+if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" != "127.0.0.1" ]; then
     RELAY_CODE=$(curl -s -o /dev/null -m 4 -w '%{http_code}' "http://127.0.0.1:${PORT}/" || true)
-    case "$RELAY_CODE" in 200|302|303|401) echo "== loopback relay http=${RELAY_CODE}" ;; *) echo "FAIL loopback relay http=${RELAY_CODE}"; exit 1 ;; esac
+    RELAY_LOC=$(curl -s -o /dev/null -m 6 -D - "http://127.0.0.1:${PORT}/" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}')
+    case "$RELAY_CODE" in 302) ;; *) echo "FAIL loopback relay first-open http=${RELAY_CODE} (want 302 to token)"; exit 1 ;; esac
+    case "$RELAY_LOC" in */\?token=*) echo "== loopback relay 302 -> tokenized entry" ;; *) echo "FAIL relay redirect lacks token: ${RELAY_LOC}"; exit 1 ;; esac
 fi
 
 # 端口与路径由 cmd/main 在启动后写入 ui/config（magpie 带 key，t3code 带配对令牌），启动后再读。
@@ -79,6 +81,38 @@ case "$code" in
     200) : ;;
     *) echo "FAIL http=$code"; tail -30 "$W/var/logs/${APP}.log"; exit 1 ;;
 esac
+if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" != "127.0.0.1" ]; then
+    JW="$W/cj-relay"; rm -f "$JW"
+    curl -s -c "$JW" -b "$JW" -L -o /dev/null -m 10 "http://127.0.0.1:${PORT}/" || true
+    RCODE=$(curl -s -b "$JW" -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1:${PORT}/")
+    [ "$RCODE" = 200 ] || { echo "FAIL desktop entry after redirect http=$RCODE"; exit 1; }
+    echo "== desktop entry reaches 200 through relay"
+fi
+if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" = "127.0.0.1" ]; then
+    # Sandbox pins dsh to loopback, so exercise the desktop relay explicitly:
+    # relay must turn a bare "/" into 302 -> ?token=..., and the tokenized
+    # first open must end at 200 with dsh's own cookie.
+    RL_PORT=$((PORT+1))
+    RL_TOKEN=$(grep -o 'dsh web: https\?://[^ ]*[?&]token=[[:alnum:]_-]\{16,\}' "$W/var/logs/${APP}.log" | tail -1 | sed 's/.*token=//')
+    [ -n "$RL_TOKEN" ] || { echo "FAIL no launch token for relay test"; exit 1; }
+    bash "$CMD/relay" "$RL_PORT" 127.0.0.1 "$PORT" "$RL_TOKEN" >>"$W/relay-test.log" 2>&1 &
+    RL_PID=$!
+    RL_OK=0
+    for _ in $(seq 1 40); do
+        sleep 0.25
+        RL_CODE=$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://127.0.0.1:${RL_PORT}/" || true)
+        [ "$RL_CODE" = 302 ] && { RL_OK=1; break; }
+    done
+    if [ "$RL_OK" != 1 ]; then echo "FAIL relay first open http=${RL_CODE:-000} (want 302)"; kill $RL_PID 2>/dev/null; exit 1; fi
+    RL_LOC=$(curl -s -o /dev/null -m 5 -D - "http://127.0.0.1:${RL_PORT}/" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}')
+    case "$RL_LOC" in */\?token=*) : ;; *) echo "FAIL relay redirect lacks token: $RL_LOC"; kill $RL_PID 2>/dev/null; exit 1 ;; esac
+    RJ="$W/cj-relay"; rm -f "$RJ"
+    curl -s -c "$RJ" -b "$RJ" -L -o /dev/null -m 10 "http://127.0.0.1:${RL_PORT}/" || true
+    RL_FINAL=$(curl -s -b "$RJ" -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1:${RL_PORT}/")
+    kill $RL_PID 2>/dev/null
+    [ "$RL_FINAL" = 200 ] || { echo "FAIL relay authenticated entry http=$RL_FINAL"; exit 1; }
+    echo "== desktop relay 302->token->200 OK"
+fi
 bash "$CMD/main" stop
 if [ "$APP" = ds-bot ]; then
     [ ! -f "$W/var/ds-bot-relay.pid" ] || { echo "FAIL relay pidfile remains after stop"; exit 1; }

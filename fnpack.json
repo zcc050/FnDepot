@@ -941,6 +941,18 @@
               "size": 303995302
             }
           }
+        },
+        "0.4.3-8": {
+          "changelog": "修复离线安装与升级迁移；跟进上游 0.4.3（dsh 0.2.2-rc.5，Node 24.22.3）。浏览器前端已实测加载；设置模型 Key 后才能调用 Bot。飞牛远程 Host 只从本机应用中心入口读取并精确授权，仍需实机验证 FN Connect。",
+          "updated_at": "2026-11-29T22:54:22.238Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.3-8/ds-bot-0.4.3-8-x86.fpk",
+              "sha256": "061f6ad9d2399667ccb268a98fb4bcf1b162c3b6b4a7ec4fb9bd6e0d09e07437",
+              "size": 303963477
+            }
+          }
         }
       }
     }
