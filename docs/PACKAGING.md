@@ -49,7 +49,7 @@ wizard/           # 安装/设置/卸载向导 JSON，可缺省
 | 字段 | 说明 |
 |---|---|
 | `appname` | 小写、唯一，等于目录名 |
-| `version` | 点分数字，飞牛据此判断升级；不要带 `v` 前缀或 `-nightly` 后缀 |
+| `version` | 点分数字，飞牛据此判断升级；不要带 `v` 前缀或 `-nightly` 后缀。允许 `<上游版本>-<pkg_revision>` 形式，见下方「版本号与修订号」 |
 | `display_name` `desc` | 商店展示 |
 | `platform` | `x86` / `arm` / `loongarch` / `risc-v` / `all`（fnpack 只认这五个值） |
 | `source` | 固定 `thirdparty` |
@@ -60,6 +60,23 @@ wizard/           # 安装/设置/卸载向导 JSON，可缺省
 | `service_port` | 默认 Web 端口，供飞牛展示 |
 | `checkport` | `true`，飞牛会做端口检查 |
 | `ctl_stop` | `true` |
+
+### 版本号与修订号（pkg_revision）
+
+- `version` = `<上游点分版本>`，或同上游版本需要重新打包时 `<上游点分版本>-<pkg_revision>`。
+  飞牛只在 `version` 字符串变化时提示升级。
+- `app.json` 里 `pkg_revision`（整数）= 同上游版本的重新打包序号；`pkg_revision_base` = 该序号**所属的上游版本**。
+- **规则（`scripts/lib.sh` 的 `pkg_version` 自动执行）**：当上游版本 ≠ `pkg_revision_base` 时，`-N` 自动失效、版本从**无后缀重新开始**（即“大版本更新后 -N 重置/取消”）。
+  例：`0.4.5` 时 `pkg_revision=17, pkg_revision_base="0.4.5"` → `0.4.5-17`；上游升到 `0.4.6` → 自动变成 `0.4.6`（不再是 `0.4.6-18`）。
+- 新上游版本若还要在同版本内多次重发：把 `pkg_revision_base` 更新为新版本、`pkg_revision` 从 `1` 开始，得到 `0.4.6-1`、`0.4.6-2`……
+- 未写 `pkg_revision_base` 的应用保持旧行为（始终追加 `-N`），不会被打包规则误改。
+
+### 签名（fnOS 开发者证书）
+
+- `fnpack build` 默认用**本机导入的 fnOS 开发者证书**签名。证书缺失时构建失败，`scripts/lib.sh` 的 `fnpack_build` 会回退 `fnpack build --nosign`（内容一致，仅少了签名）。
+- 查状态：`fnpack cert status`（现为 `Key: missing / Cert: missing` 即未配置）。
+- 导入：`fnpack cert import -key ./developer.key -crt ./developer.crt`，证书从**飞牛开发者平台**用维护者账号（`Fei2411`）下载；仅供维护者本机使用，**不要提交进仓库**。
+- 有无签名不影响从自定义源（本仓库 GitHub Releases 的 fpk）安装；未签名时应用中心可能提示“未签名”。
 
 ### 运行期环境变量
 

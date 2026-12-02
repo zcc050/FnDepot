@@ -23,5 +23,6 @@
   "bug_report_url": "https://github.com/zcc050/FnDepot/issues",
   "icon": "ICON.PNG",
   "readme": "README.md",
-  "pkg_revision": 17
+  "pkg_revision": 17,
+  "pkg_revision_base": "0.4.5"
 }

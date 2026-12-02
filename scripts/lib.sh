@@ -148,16 +148,28 @@ app_version() {  # app_version <app> -> "<version> <published_at> <tag>"
 }
 
 # 打包修订号：上游版本没变、但包内容需要更新时用（飞牛只认 version 变化才提示升级）。
-# app.json 里写 "pkg_revision": 1 -> 包版本变成 0.1.9-1
+# app.json 写 "pkg_revision": 1 -> 包版本 0.1.9-1；并写 "pkg_revision_base": "0.1.9"
+# 记录该修订号所属的上游版本。上游版本一变（如 0.4.5 -> 0.4.6），旧 -N 自动失效、
+# 版本从无后缀重新开始（即“大版本更新后 -N 重置/取消”），避免 0.4.5-17 -> 0.4.6-18 这种跨版本累加。
 app_pkg_revision() {  # app_pkg_revision <app> -> "1" 或空
     local app="${1:?app_pkg_revision 需要 app}" f="${ROOT}/apps/${1}/app.json"
     [ -f "$f" ] || return 0
     python3 -c "import json,sys;v=json.load(open('$f',encoding='utf-8')).get('pkg_revision');print(v if v not in (None,'') else '')" 2>/dev/null
 }
 
+app_pkg_revision_base() {  # app_pkg_revision_base <app> -> 该 pkg_revision 归属的上游版本，或空
+    local f="${ROOT}/apps/${1:?app_pkg_revision_base 需要 app}/app.json"
+    [ -f "$f" ] || return 0
+    python3 -c "import json;v=json.load(open('$f',encoding='utf-8')).get('pkg_revision_base');print(v if v not in (None,'') else '')" 2>/dev/null
+}
+
 pkg_version() {  # pkg_version <app> <upstream-version> -> "0.1.9-1" / "0.1.9"
-    local rev; rev="$(app_pkg_revision "${1:?}")"
-    if [ -n "$rev" ]; then printf '%s-%s\n' "$2" "$rev"; else printf '%s\n' "$2"; fi
+    local app="${1:?}" up="${2:?}" rev base
+    rev="$(app_pkg_revision "$app")"
+    base="$(app_pkg_revision_base "$app")"
+    # 声明的 -N 只对 pkg_revision_base 这个上游版本有效；上游版本变化即重置（去掉 -N）。
+    if [ -n "$base" ] && [ "$up" != "$base" ]; then rev=""; fi
+    if [ -n "$rev" ]; then printf '%s-%s\n' "$up" "$rev"; else printf '%s\n' "$up"; fi
 }
 
 # 直接执行时提供 CLI：bash scripts/lib.sh {version|repo} <app>
