@@ -1195,6 +1195,43 @@
           }
         }
       }
+    },
+    "varin": {
+      "display_name": "Varin",
+      "desc": "开源 AI Agent Harness（工具/上下文/权限/恢复 + 长驻 super-agent Bot），官方提供 Web + Docker，飞牛版以容器形式运行",
+      "platform": [
+        "x86"
+      ],
+      "categories": [
+        "AI赋能",
+        "编程开发"
+      ],
+      "icon_url": "./apps/varin/ICON.PNG",
+      "preview_urls": [],
+      "readme_url": "./apps/varin/README.md",
+      "bug_report_url": "https://github.com/zcc050/FnDepot/issues",
+      "maintainer": "Astrmira",
+      "maintainer_url": "https://github.com/Astrmira/Varin",
+      "distributor": "zcc050",
+      "distributor_url": "https://github.com/zcc050/FnDepot",
+      "run_as": "package",
+      "install_type": "root",
+      "is_docker": true,
+      "service_port": "3000",
+      "releases": {
+        "0.9.58-1": {
+          "changelog": "Varin 0.9.58：官方 Docker 镜像 ghcr.io/astrmira/varin 的飞牛封装（Web UI 端口 3000，安装时设访问密码）",
+          "updated_at": "2026-12-02T11:40:51Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/varin-v0.9.58-1/varin-0.9.58-1-x86.fpk",
+              "sha256": "d77e12265872b14f63b81db3a864848a49e32a201f784d6d085ba9fef6d0b385",
+              "size": 195068
+            }
+          }
+        }
+      }
     }
   }
 }
