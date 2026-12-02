@@ -3,10 +3,13 @@ services:
     image: ghcr.io/astrmira/varin:${wizard_image_tag:-latest}
     container_name: varin
     init: true
+    stop_grace_period: "15s"
     user: "1000:1000"
     restart: unless-stopped
     ports:
       - 3000:3000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - /vol1/@appdata/varin/data:/home/varin/.config/varin
       - /vol1/@appdata/varin/workspaces:/home/varin/workspaces

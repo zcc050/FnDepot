@@ -1242,6 +1242,18 @@
               "size": 195189
             }
           }
+        },
+        "0.9.58-3": {
+          "changelog": "Varin 0.9.58：官方 Docker 镜像飞牛封装；换用 Varin 官方图标，compose 对齐上游(extra_hosts/stop_grace_period)。注意：Varin 前端按根 Origin 写死绝对路径，应用中心 /app/varin/ 子路径打开会白屏，请用 http://设备IP:3000 访问",
+          "updated_at": "2026-12-02T12:31:29Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/varin-v0.9.58-3/varin-0.9.58-3-x86.fpk",
+              "sha256": "a5ce785271a11a0744117a60f4c735d332c36ec931537ca2ddead57f69c373e3",
+              "size": 8138
+            }
+          }
         }
       }
     }
