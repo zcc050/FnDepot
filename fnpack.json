@@ -111,8 +111,8 @@
           "packages": {
             "x86": {
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/ekko-studio-v0.8.33-1/ekko-studio-0.8.33-1-x86.fpk",
-              "sha256": "be701a6e644f1b6488b47b288602a36063e951ad243a02f4b88b6daeb5589bd6",
-              "size": 252177440
+              "sha256": "fadeada9d09f17efb43eb012cf25262ea7eabc3623fd7fd951c9b0cd2bf59a47",
+              "size": 252183693
             }
           }
         }
@@ -490,6 +490,18 @@
               "size": 42824396
             }
           }
+        },
+        "0.1.5331-3": {
+          "changelog": "跟进上游 0.1.5331：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5331",
+          "updated_at": "2026-12-02T02:39:42Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5331-3/magpie-0.1.5331-3-x86.fpk",
+              "sha256": "10654899b58ff2755488d58766a2f5aae62965449da149a2abf74a3f2abefbf3",
+              "size": 42933222
+            }
+          }
         }
       }
     },
@@ -621,8 +633,8 @@
           "packages": {
             "x86": {
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/t3code-v0.1.13-5/t3code-0.1.13-5-x86.fpk",
-              "sha256": "1c774c75ab582fe492124cff1479f03e7456f1dda8e130cbf933e3f1262dcf18",
-              "size": 186940089
+              "sha256": "6e97c9611824a0a5b49e9852e5de4b181f31158a5f83507d5b81589f08f99d04",
+              "size": 186937213
             }
           }
         }
@@ -880,6 +892,18 @@
               "size": 239300103
             }
           }
+        },
+        "0.4.1441-2": {
+          "changelog": "跟进上游 0.4.1441：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
+          "updated_at": "2026-12-02T02:26:18Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1441-2/alma-0.4.1441-2-x86.fpk",
+              "sha256": "558261afb8740e66115f9d0bf0415b697dca5841487fe061bca06cb06a1e6fb2",
+              "size": 239384651
+            }
+          }
         }
       }
     },
@@ -1129,8 +1153,8 @@
           "packages": {
             "x86": {
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.5-17/ds-bot-0.4.5-17-x86.fpk",
-              "sha256": "5e5ad2744dd433def788e1495309c0faa31a0a97bb52f714fc46d92e5c271824",
-              "size": 307596619
+              "sha256": "be809e0d2c35e9879b9c1273998278fab2c5a500283078b2f6c92d64d9686f29",
+              "size": 307591779
             }
           }
         }
