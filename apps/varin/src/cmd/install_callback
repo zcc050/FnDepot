@@ -1,0 +1,5 @@
+#!/bin/bash
+# 确保 docker 卷挂载的数据目录存在
+mkdir -p /vol1/@appdata/varin/data /vol1/@appdata/varin/workspaces /vol1/@appdata/varin/ssh 2>/dev/null || true
+chown -R 1000:1000 /vol1/@appdata/varin 2>/dev/null || true
+exit 0

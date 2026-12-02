@@ -1,0 +1,3 @@
+#!/bin/bash
+# varin docker app: no-op (uninstall_init)
+exit 0

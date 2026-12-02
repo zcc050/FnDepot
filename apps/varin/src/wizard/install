@@ -1,0 +1,24 @@
+[
+  {
+    "stepTitle": "${wizard.install_stepTitle}",
+    "items": [
+      { "type": "tips", "helpText": "${wizard.install_item1_helpText}" },
+      {
+        "type": "password",
+        "field": "wizard_password",
+        "label": "${wizard.install_item2_label}",
+        "rules": [
+          { "required": true, "message": "${wizard.install_item2_required}" },
+          { "min": 6, "message": "${wizard.install_item2_rules}" }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_image_tag",
+        "label": "${wizard.install_item3_label}",
+        "initValue": "latest",
+        "rules": [ { "required": true, "message": "${wizard.install_item3_required}" } ]
+      }
+    ]
+  }
+]
