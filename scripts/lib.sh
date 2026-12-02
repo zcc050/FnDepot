@@ -19,6 +19,23 @@ is_arm() { [ "${ARCH}" = "arm" ]; }
 
 cache_dir() { echo "${HOME}/.cache/fndepot/$1"; }
 
+# 固定打包工具版本：fnpack 1.2.3 直接 build（不需要 fnOS 开发者证书，产出与社区源一致）。
+# 新版 fnpack（如 1.3.3）默认要求证书、只能 --nosign；这里锁 1.2.3 以对齐 FnDepot 生态。
+FNPACK_VERSION="${FNPACK_VERSION:-1.2.3}"
+FNPACK_URL="${FNPACK_URL:-https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-linux-amd64}"
+
+fnpack_bin() {  # 打印固定版本 fnpack 的可执行路径（首次下载到缓存），失败返回空
+    local dir bin
+    dir="$(cache_dir "fnpack-${FNPACK_VERSION}")"
+    bin="${dir}/fnpack"
+    if [ -x "$bin" ]; then printf '%s\n' "$bin"; return 0; fi
+    mkdir -p "$dir" || return 1
+    if curl -fsSL --retry 3 --connect-timeout 30 -m 300 "$FNPACK_URL" -o "${bin}.tmp" 2>/dev/null; then
+        chmod +x "${bin}.tmp" && mv -f "${bin}.tmp" "$bin"
+    fi
+    [ -x "$bin" ] && printf '%s\n' "$bin"
+}
+
 gh_json() {  # gh_json <api-path>  (token optional)
     local tok="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
     if [ -n "${tok}" ]; then
@@ -92,17 +109,20 @@ fnpack_build() {  # fnpack_build <app> -> builds src, leaves <app>.fpk in src
     local app="$1"
     local src="${ROOT}/apps/$app/src"
     chmod 755 "${src}"/cmd/*
-    echo "  fnpack build"
     rm -f "${src}/${app}.fpk"
-    ( cd "$src" && fnpack build -d . ) | tail -2
+    local fb; fb="$(fnpack_bin || true)"
+    if [ -n "$fb" ]; then
+        echo "  fnpack build (pinned ${FNPACK_VERSION})"
+        ( cd "$src" && "$fb" build -d . ) | tail -2 || true
+    else
+        echo "  WARN: pinned fnpack ${FNPACK_VERSION} unavailable; using system fnpack" >&2
+        ( cd "$src" && fnpack build -d . ) | tail -2 || true
+    fi
     if [ ! -f "${src}/${app}.fpk" ]; then
-        # No fnOS developer certificate imported on this host -> fnpack refuses to
-        # sign. Fall back to --nosign: the distributable .fpk content is identical
-        # to what the app center actually installs (the signature, when present, is
-        # a side attribute that does not survive download), so custom-source
-        # installs still work. A real fnOS dev cert signs it when available.
-        echo "  WARN: signed build unavailable (no fnOS developer cert); retrying --nosign" >&2
-        ( cd "$src" && fnpack build -d . --nosign ) | tail -2
+        # 兜底：固定版本或系统 fnpack 未产出时，再用系统 fnpack --nosign 试一次
+        # （内容与签名版一致，自定义源安装不受影响）。
+        echo "  WARN: ${app}.fpk missing after build; retrying system fnpack --nosign" >&2
+        ( cd "$src" && fnpack build -d . --nosign ) | tail -2 || true
     fi
     [ -f "${src}/${app}.fpk" ] || { echo "fnpack 没有产出 ${app}.fpk" >&2; exit 1; }
 }
