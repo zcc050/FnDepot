@@ -1230,6 +1230,18 @@
               "size": 195068
             }
           }
+        },
+        "0.9.58-2": {
+          "changelog": "Varin 0.9.58：官方 Docker 镜像 ghcr.io/astrmira/varin 的飞牛封装；修复安装后「状态操作不支持」（补齐 service_port/checkport/ctl_stop 与 ui 端口控制）",
+          "updated_at": "2026-12-02T12:17:23Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/varin-v0.9.58-2/varin-0.9.58-2-x86.fpk",
+              "sha256": "3f8c9b3b9668e941305a7c83727d32f9211841b620ea585f83a60d2a7587d8bc",
+              "size": 195189
+            }
+          }
         }
       }
     }
