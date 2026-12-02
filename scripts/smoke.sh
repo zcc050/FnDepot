@@ -34,7 +34,11 @@ if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" != "127.0.0.1" ]; then
     RELAY_CODE=$(curl -s -o /dev/null -m 4 -w '%{http_code}' "http://127.0.0.1:${PORT}/" || true)
     RELAY_LOC=$(curl -s -o /dev/null -m 6 -D - "http://127.0.0.1:${PORT}/" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}')
     case "$RELAY_CODE" in 302) ;; *) echo "FAIL loopback relay first-open http=${RELAY_CODE} (want 302 to token)"; exit 1 ;; esac
-    case "$RELAY_LOC" in */\?token=*) echo "== loopback relay 302 -> tokenized entry" ;; *) echo "FAIL relay redirect lacks token: ${RELAY_LOC}"; exit 1 ;; esac
+    case "$RELAY_LOC" in
+        "?token="*) echo "== loopback relay 302 -> relative tokenized entry (mount-safe)" ;;
+        "/?token="*) echo "FAIL relay redirect is root-absolute, escapes /app/<name>/ mount: ${RELAY_LOC}"; exit 1 ;;
+        *) echo "FAIL relay redirect lacks token: ${RELAY_LOC}"; exit 1 ;;
+    esac
 fi
 
 # 端口与路径由 cmd/main 在启动后写入 ui/config（magpie 带 key，t3code 带配对令牌），启动后再读。
@@ -112,7 +116,11 @@ if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" = "127.0.0.1" ]; then
     done
     if [ "$RL_OK" != 1 ]; then echo "FAIL relay first open http=${RL_CODE:-000} (want 302)"; kill $RL_PID 2>/dev/null; exit 1; fi
     RL_LOC=$(curl -s -o /dev/null -m 5 -D - "http://127.0.0.1:${RL_PORT}/" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}')
-    case "$RL_LOC" in */\?token=*) : ;; *) echo "FAIL relay redirect lacks token: $RL_LOC"; kill $RL_PID 2>/dev/null; exit 1 ;; esac
+    case "$RL_LOC" in
+        "?token="*) : ;;
+        "/?token="*) echo "FAIL relay redirect is root-absolute (escapes /app/<name>/ mount): $RL_LOC"; kill $RL_PID 2>/dev/null; exit 1 ;;
+        *) echo "FAIL relay redirect lacks token: $RL_LOC"; kill $RL_PID 2>/dev/null; exit 1 ;;
+    esac
     RJ="$W/cj-relay"; rm -f "$RJ"
     curl -s -c "$RJ" -b "$RJ" -L -o /dev/null -m 10 "http://127.0.0.1:${RL_PORT}/" || true
     RL_FINAL=$(curl -s -b "$RJ" -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1:${RL_PORT}/" || true)

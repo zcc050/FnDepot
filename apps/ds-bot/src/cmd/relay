@@ -9,8 +9,9 @@
 # "dsh web authentication required; reopen the URL printed by dsh web."
 #
 # Behaviour: transparent TCP forward. For a GET of the root path (any query) it
-# inspects the upstream status; on 401 it replies 302 -> "/?token=<token>" and
-# lets dsh mint its own signed SameSite=Strict cookie. This must cover the root
+# inspects the upstream status; on 401 it replies 302 -> "?token=<token>" (a
+# query-only RELATIVE Location so it stays under an fnOS /app/<name>/ path mount)
+# and lets dsh mint its own signed SameSite=Strict cookie. This must cover the root
 # path with a QUERY too: the fnOS/FN-Connect remote entry (and the phone webview)
 # often replays a root URL carrying a STALE ?token= from a previous dsh launch,
 # which dsh rejects with the 401 message; rewriting it to the current token heals
@@ -118,9 +119,14 @@ function handle(client) {
           }
         }
         try {
+          // Redirect with a QUERY-ONLY relative Location, never a root-absolute "/?token=".
+          // fnOS opens remote apps under a path mount (https://host/app/ds-bot/); a root
+          // Location "/" escapes that mount to the fnOS desktop (not the app), so the app
+          // never authenticates and the UI stays on "reconnecting". A relative "?token="
+          // keeps the current browser path (/app/ds-bot/) and only swaps the query.
           client.end(
             "HTTP/1.1 302 Found\r\n" +
-            "Location: /?token=" + encodeURIComponent(token) + "\r\n" +
+            "Location: ?token=" + encodeURIComponent(token) + "\r\n" +
             "Cache-Control: no-store\r\n" +
             (cookies.length ? cookies.join("\r\n") + "\r\n" : "") +
             "Content-Length: 0\r\nConnection: close\r\n\r\n"
