@@ -27,7 +27,8 @@
 
 ```bash
 cd <本仓库>
-export GITHUB_TOKEN=<细粒度令牌，需 Contents:RW + Releases:RW>
+# 令牌通过环境/安全密钥库注入；授权仓库须包含 zcc050/FnDepot，权限为 Contents: Read and write。
+# 不要将令牌写入仓库或聊天。
 
 # 0) 看谁落后
 python3 scripts/check_updates.py
@@ -58,16 +59,27 @@ python3 scripts/api_publish.py index -m "chore(index): <app> <ver>"
    镜像（`scripts/lib.sh` 的 `download` 已内置 5 轮退避 + 自动切镜像）。
    → 所以发布用 `scripts/api_publish.py`，不要指望 `auto_update.sh` 的 git push 段。
    → 拉仓库：`curl -L https://codeload.github.com/zcc050/FnDepot/tar.gz/refs/heads/main | tar xz`
-2. **令牌必须是细粒度且勾了 Contents:RW + Releases:RW**。只有 Contents 时：
-   `POST /releases` 与 `POST /git/refs` 都是 `403 Resource not accessible by personal access token`。
+2. **细粒度令牌须选中本仓库，并授权 Contents: Read and write**，同一权限覆盖代码、Release 与附件上传；
+   不存在另需开启的独立 Releases 权限。公开仓库能读、账号角色 `admin: true` 都不能证明令牌写权限。
+   遇到 `403 Resource not accessible by personal access token`，先核对 Repository access，再核对 Contents。
+   权限验证可创建一个未引用的 Git blob，不要向其他生产仓库写探针文件。
 3. 没有 fnOS 开发者证书，`fnpack` 固定用 **1.2.3**（`static2.fnnas.com` 可下），不要升 1.3+（要证书）。
-4. 打包前清掉 `apps/*/src/cmd/__pycache__`，否则会被打进 fpk。
+4. 打包前清掉 `apps/*/src/cmd/__pycache__`，否则会被打进 fpk。`cmd/` 在 fpk 外层，
+   `app.tgz` 只装应用负载；不能因为内层 tar 找不到 `cmd/` 就判断漏包。
+5. 向 `uploads.github.com` 流式上传文件必须显式设置 **Content-Length=文件字节数**，否则返回
+   `400 Bad Content-Length`。已存在资产须同时核对 `state=uploaded`、`size`、GitHub `digest` 与本地 SHA256。
+   同名已发布文件不一致时拒绝覆盖；只有上次失败留下的 `starter` 未完成资产可删除重传。
+6. `api_publish.py index` 提交前会验证所有本次产物均已发布且 SHA256 相等；`--no-commit` 仅离线生成。
+   本机 GitHub 下载直连超时只能记录为“未验证”，不能冒充下载成功；可通过可信镜像补测，
+   但源索引仍保留官方 GitHub 链接。运行 `python3 -m unittest discover -s tests -v` 检查发布脚本回归。
+7. 本工作副本来自 codeload，**不是 git 检出**；不对它运行 `git status/push`。
+   API 提交以远端当前 tree 为基线，只提交显式列出的文件；索引发布前重新核对远端索引，避免覆盖别人新发版。
 
 ## 5. 各应用特有点（踩过的坑）
 
 | 应用 | 坑 |
 |---|---|
-| t3code | 上游 SPA 写死 `frame-ancestors 'none'` + `X-Frame-Options: DENY`，飞牛 iframe 打不开（issue #1）。`cmd/patch-csp.py` 对 t3 二进制做**等长**替换，`cmd/main`、`install_callback`、`upgrade_callback` 都会调用；上游若改版找不到 `SPA_FRAME_HEADERS` 会跳过并告警，不会写坏文件。桌面入口保持 `type: iframe`。 |
+| t3code | 上游 SPA 写死 `frame-ancestors 'none'` + `X-Frame-Options: DENY`，飞牛 iframe 打不开（issue #1）。`cmd/patch-csp.py` 对 t3 二进制做**等长**替换，`cmd/main`、`install_callback`、`upgrade_callback` 都会调用；上游若改版找不到 `SPA_FRAME_HEADERS` 会跳过并告警，不会写坏文件。桌面入口保持 `type: iframe`。当前 `frame-ancestors *` 允许任意网页嵌入，弱于上游点击劫持防护；仅在可信 NAS 网页环境使用，勿直接暴露公网。可设 `T3CODE_NO_CSP_PATCH=1` 阻止首次打补丁；已打补丁需恢复原始二进制后该开关才有效。 |
 | magpie | Web 3430 / 网关 3425；启动前同样打 CSP 补丁；`/vol1/@appdata/magpie` 属主必须是 magpie(uid781)，**禁止递归 chown**。 |
 | alma | 上游一天几十个版本，追最新不现实；可用 `PIN_VERSION=0.4.x` 锁版本。网关默认带访问口令，裸 `GET /` 返回 **401 是正常**（带 `?k=<access.key>` 是 200）。 |
 | ekko-studio | Release 里的资产名跟**内部版本**（`hermes-web-ui-<ver>.tar.gz`），不能用 tag 拼；node 走 `registry.npmmirror.com`。 |

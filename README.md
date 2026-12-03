@@ -11,15 +11,18 @@
    https://raw.githubusercontent.com/zcc050/FnDepot/main/fnpack.json
    ```
 
-3. 刷新后在应用列表里搜索 `magpie`、`Ekko Studio`、`T3 Code` 安装。
+3. 刷新后在应用列表里搜索 `magpie`、`Ekko Studio`、`T3 Code`、`Alma`、`DS Bot` 或 `Varin` 安装。维护流程见 [维护手册](docs/MAINTAINING.md)。
 
 ## 应用
 
 | 应用 | 上游 | 版本 | 端口 | 说明 |
 |---|---|---|---|---|
-| `magpie` | [yetone/magpie](https://github.com/yetone/magpie) | 0.1.4282 | 3430 | 给 Claude Code / Codex 等 Agent 统一换模型、走本地网关 |
-| `ekko-studio` | [EKKOLearnAI/ekko-studio](https://github.com/EKKOLearnAI/ekko-studio) | 0.8.24 | 6060 | 本地优先 AI 工作区：多 Agent 聊天、编码、工作流 |
-| `t3code` | [pingdotgg/t3code](https://github.com/pingdotgg/t3code) | 0.1.9 | 3773 | 把编码 Agent 跑在 NAS 上，电脑/手机同一界面控制 |
+| `magpie` | [yetone/magpie](https://github.com/yetone/magpie) | 0.1.5475-3 | 3430 | 给 Claude Code / Codex 等 Agent 统一换模型、走本地网关 |
+| `ekko-studio` | [EKKOLearnAI/ekko-studio](https://github.com/EKKOLearnAI/ekko-studio) | 0.8.36-1 | 6060 | 本地优先 AI 工作区：多 Agent 聊天、编码、工作流 |
+| `t3code` | [pingdotgg/t3code](https://github.com/pingdotgg/t3code) | 0.1.13-6 | 3773 | 编码 Agent Web 界面；修复飞牛桌面 iframe 阻断 |
+| `alma` | [yetone/alma-releases](https://github.com/yetone/alma-releases) | 0.4.1524-2 | 23001 | Alma headless，支持浏览器与手机 App |
+| `ds-bot` | [Fei-Craft/DS-Bot](https://github.com/Fei-Craft/DS-Bot) | 0.4.6 | 13080 | 长期 Bot 会话、协作与工具调用 |
+| `varin` | [Astrmira/Varin](https://github.com/Astrmira/Varin) | 0.9.58-3 | 3000 | Docker 应用，本轮沿用已发布包 |
 
 仅提供 `x86` 包（构建机为 x86_64 飞牛 NAS）。安装包托管在本仓库的 GitHub Releases。
 
@@ -50,7 +53,7 @@ template/                # fpk 模板
 一条命令跑完整链路：
 
 ```bash
-bash scripts/auto_update.sh            # 检查上游稳定版 → 构建 → 校验 → 冒烟 → 重建索引 → 提交推送 → 发 Release
+bash scripts/auto_update.sh            # 检查上游 → 构建 → 校验 → 冒烟 → 本地索引校验 → 发 Release → 提交推送
 bash scripts/auto_update.sh --dry-run  # 只报告有没有更新
 bash scripts/auto_update.sh --no-publish --only magpie   # 只构建到本地
 ```
@@ -63,9 +66,10 @@ bash scripts/auto_update.sh --no-publish --only magpie   # 只构建到本地
 4. `scripts/smoke.sh`：解包 → start → HTTP 200 → status=0 → stop → 端口释放。
 5. 全部通过才 `scripts/build_index.py` 重建索引，并用 `scripts/validate_source.py` 校验
    （**分类白名单**、schema、素材存在性、与 app.json 一致）。
-6. `git commit && git push`，再 `scripts/publish_release.py` 建 `<app>-v<ver>` Release 并上传，
-   最后 HEAD 校验下载地址。
-7. 任一步失败 → **不发布**，本地产物与日志保留；索引不会被改成指向不存在的资产。
+6. 先 `scripts/publish_release.py` 建 `<app>-v<ver>` Release 并上传，校验资产后才
+   `git commit && git push` 发布索引；本机无法直连 GitHub 时使用 [API 发布通道](docs/MAINTAINING.md)。
+7. 任一步失败 → **不更新远端索引**，本地产物与日志保留；已经上传的 Release 可能保留以供续跑。
+   不把“HTTP 超时”当成“下载成功”，也不把账号 `admin` 角色当成令牌写权限。
 
 运行态都在 `.auto-update/`（已 gitignore）：`auto-update-YYYYMMDD.log`、`lock`、`last-run.json`。
 
