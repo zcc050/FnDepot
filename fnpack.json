@@ -1352,6 +1352,43 @@
           }
         }
       }
+    },
+    "orca": {
+      "display_name": "Orca",
+      "desc": "把 Claude Code、Codex 等编码 Agent 的远程运行时跑在 NAS 上，桌面端或手机 App 扫码/粘贴链接即连",
+      "platform": [
+        "x86"
+      ],
+      "categories": [
+        "AI赋能",
+        "编程开发"
+      ],
+      "icon_url": "./apps/orca/ICON.PNG",
+      "preview_urls": [],
+      "readme_url": "./apps/orca/README.md",
+      "bug_report_url": "https://github.com/zcc050/FnDepot/issues",
+      "maintainer": "stablyai",
+      "maintainer_url": "https://github.com/stablyai/orca",
+      "distributor": "zcc050",
+      "distributor_url": "https://github.com/zcc050/FnDepot",
+      "run_as": "package",
+      "install_type": "root",
+      "is_docker": false,
+      "service_port": "6768",
+      "releases": {
+        "1.4.290-1": {
+          "changelog": "跟进上游 1.4.290：Orca 远程运行时（Claude Code / Codex Agent 会话跑在 NAS 上，桌面与手机 App 配对连接），详见 https://github.com/stablyai/orca/releases/tag/v1.4.290",
+          "updated_at": "2026-12-04T08:49:58Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/orca-v1.4.290-1/orca-1.4.290-1-x86.fpk",
+              "sha256": "de768b3884a31ce14d86dfc184183839f32ec9bea90c8113bc02ee1c44260ece",
+              "size": 68682869
+            }
+          }
+        }
+      }
     }
   }
 }
