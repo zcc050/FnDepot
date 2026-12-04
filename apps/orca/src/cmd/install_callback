@@ -1,0 +1,8 @@
+#!/bin/bash
+source "$(dirname "$0")/common"
+chmod +x "${SERVER_DIR}/bin/orca-ide" 2>/dev/null
+chmod +x "${SERVER_DIR}"/orcad/*.js 2>/dev/null
+[ -f "${SERVER_DIR}/VERSION" ] && log_msg "orca $(head -1 "${SERVER_DIR}/VERSION")"
+install_log "安装完成: ${TRIM_APPDEST}"
+echo "安装完成" >"${TRIM_TEMP_LOGFILE}"
+exit 0

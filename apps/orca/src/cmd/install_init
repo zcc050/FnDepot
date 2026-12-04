@@ -1,0 +1,11 @@
+#!/bin/bash
+# Before files are copied: make sure both ports are free.
+source "$(dirname "$0")/common"
+for p in "${WEB_PORT}" "${RUNTIME_PORT}"; do
+    if port_in_use "$p"; then
+        echo "端口 ${p} 已被占用（Orca 需要配对页 ${WEB_PORT} + 运行时 ${RUNTIME_PORT}），请换端口或先停掉占用程序。" >"${TRIM_TEMP_LOGFILE}"
+        exit 1
+    fi
+done
+echo "端口检测通过（配对页 ${WEB_PORT} / 运行时 ${RUNTIME_PORT}）" >"${TRIM_TEMP_LOGFILE}"
+exit 0

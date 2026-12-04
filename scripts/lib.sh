@@ -59,10 +59,63 @@ for r in json.load(sys.stdin):
 ' "$2"
 }
 
+# gh_asset_meta <owner/repo> <tag> <asset-name> -> "<id> sha256:<hex>"（取不到则空）
+gh_asset_meta() {
+    gh_json "repos/$1/releases/tags/$2" 2>/dev/null | python3 -c '
+import json, sys
+name = sys.argv[1]
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+for a in d.get("assets", []):
+    if a.get("name") == name:
+        print(a["id"], a.get("digest") or "")
+        break
+' "$3"
+}
+
+# gh_api_download <owner/repo> <tag> <asset> <dest>
+# 走 api.github.com 的资产端点（302 → release-assets.githubusercontent.com，S3 支持 Range），
+# 用 aria2c 8 连接 + sha256 校验：235MB 的包从「几小时/中途断流」降到 1~2 分钟，校验不过自动重下。
+gh_api_download() {
+    local ownerrepo="$1" tag="$2" name="$3" dest="$4"
+    local meta id digest tok dir base
+    meta="$(gh_asset_meta "$ownerrepo" "$tag" "$name")" || return 1
+    [ -n "$meta" ] || return 1
+    id="${meta%% *}"; digest="${meta#* }"
+    [ -n "$id" ] || return 1
+    command -v aria2c >/dev/null 2>&1 || return 1
+    tok="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+    dir="$(dirname "$dest")"; base="$(basename "$dest")"
+    mkdir -p "$dir"
+    rm -f "${dest}.aria2"
+    local -a args=(-x8 -s8 -k1M --max-connection-per-server=8 --min-split-size=1M
+                   --allow-overwrite=true --auto-file-renaming=false --continue=true
+                   --file-allocation=none --summary-interval=0 --console-log-level=warn
+                   -d "$dir" -o "$base")
+    [ -n "$tok" ] && args+=(--header="Authorization: Bearer $tok")
+    args+=(--header="Accept: application/octet-stream")
+    [ -n "$digest" ] && args+=(--check-integrity=true "--checksum=sha-256=${digest#sha256:}")
+    echo "  aria2c 8 连接（API 资产端点${digest:+，sha256 校验}）" >&2
+    if aria2c "${args[@]}" "https://api.github.com/repos/${ownerrepo}/releases/assets/${id}" >/dev/null 2>&1; then
+        [ -s "$dest" ] && return 0
+    fi
+    return 1
+}
+
 download() {  # download <url> <dest-file>; cached, resumable, retried
     local url="$1" dest="$2" i
     if [ -s "$dest" ]; then echo "  cached $(basename "$dest")"; return 0; fi
     mkdir -p "$(dirname "$dest")"
+    # GitHub Release 资产优先走 API 端点 + aria2c 多连接（内容正确且快），失败再退回 curl/镜像
+    if [[ "$url" =~ ^https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/([^/]+)$ ]]; then
+        local repo_="${BASH_REMATCH[1]}" tag_="${BASH_REMATCH[2]}" asset_="${BASH_REMATCH[3]}"
+        if gh_api_download "$repo_" "$tag_" "$asset_" "$dest"; then
+            echo "  ok via api+aria2c $(basename "$dest")"; return 0
+        fi
+        echo "  WARN api+aria2c 失败，退回 curl/镜像" >&2
+    fi
     echo "  downloading $(basename "$dest")"
     # 无人值守环境里 github.com:443 会间歇不通：续传 + 多轮退避重试；
     # 直连连续失败后自动切镜像（GH_MIRROR，默认 gh-proxy.com），大包别再干等
@@ -155,6 +208,8 @@ app_release_repo() {  # app_release_repo <app> -> owner/repo
         ekko-studio) echo "EKKOLearnAI/ekko-studio" ;;
         alma)        echo "yetone/alma-releases" ;;
         ds-bot)      echo "Fei-Craft/DS-Bot" ;;
+        orca)        echo "stablyai/orca" ;;
+        antumi)      echo "flyhero/antumi" ;;
         *) return 1 ;;
     esac
 }

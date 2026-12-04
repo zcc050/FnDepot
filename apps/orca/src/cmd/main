@@ -1,0 +1,119 @@
+#!/bin/bash
+# orca 生命周期：start / stop / restart / status
+# 进程：1) orca 运行时（WebSocket，端口 RUNTIME_PORT）2) 配对页（HTTP，端口 WEB_PORT=service_port）
+source "$(dirname "$0")/common"
+
+fail_start() {
+    log_msg "FAIL $1"
+    echo "$1" >"${TRIM_TEMP_LOGFILE}" 2>/dev/null
+    tail -20 "${LOG_FILE}" 2>/dev/null >&2
+    return 1
+}
+
+stop_app() {
+    stop_bg "${PAGE_PID_FILE}" 5
+    stop_bg "${PID_FILE}" 10
+    kill_orca_tree
+}
+
+extract_pairing() {
+    PAIR_FILE="${PAIR_FILE}" LOG_FILE="${LOG_FILE}" python3 - <<'PY'
+import json, os, re
+log, out = os.environ["LOG_FILE"], os.environ["PAIR_FILE"]
+best = None
+try:
+    for line in open(log, encoding="utf-8", errors="ignore"):
+        line = line.strip()
+        if line.startswith("{") and "orca_server_ready" in line:
+            try:
+                best = json.loads(line)
+            except Exception:
+                pass
+except OSError:
+    pass
+if best:
+    open(out, "w", encoding="utf-8").write(json.dumps(best, ensure_ascii=False, indent=1))
+PY
+    [ -s "${PAIR_FILE}" ]
+}
+
+lan_ip() {
+    [ -n "${ORCA_PAIRING_ADDRESS:-}" ] && { printf '%s' "${ORCA_PAIRING_ADDRESS}"; return 0; }
+    ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9][0-9.]*\).*/\1/p' | head -1
+}
+
+spawn_runtime() {
+    local addr; addr="$(lan_ip)"
+    local args=(serve --port "${RUNTIME_PORT}" --bind 0.0.0.0 --mobile-pairing
+                --project-root "${TRIM_PKGHOME}/projects" --json)
+    [ -n "$addr" ] && args+=(--pairing-address "$addr")
+    log_msg "pairing address: ${addr:-<auto>}"
+    start_bg "${PID_FILE}" "${SERVER_DIR}" ./bin/orca-ide "${args[@]}"
+}
+
+wait_ready() {
+    local i
+    for i in $(seq 1 60); do
+        grep -q 'orca_server_ready' "${LOG_FILE}" 2>/dev/null && return 0
+        if grep -qE 'OrcadInstanceLock|already owns the data root' "${LOG_FILE}" 2>/dev/null; then
+            return 9
+        fi
+        pid_alive "${PID_FILE}" || return 1
+        sleep 1
+    done
+    return 1
+}
+
+start_app() {
+    stop_app
+    : >"${LOG_FILE}"
+    local p
+    for p in "${WEB_PORT}" "${RUNTIME_PORT}"; do
+        if port_in_use "$p"; then
+            fail_start "Orca 启动失败：端口 ${p} 已被其他程序占用，请换端口或先停掉占用程序。"
+            return 1
+        fi
+    done
+    mkdir -p "${TRIM_PKGHOME}/projects"
+
+    log_msg "start: runtime=0.0.0.0:${RUNTIME_PORT} page=0.0.0.0:${WEB_PORT} data=${ORCA_DATA_ROOT}"
+    spawn_runtime
+    local rc=$?
+    wait_ready; rc=$?
+    if [ "$rc" = "9" ]; then
+        log_msg "stale orcad lock detected, reclaiming"
+        ( cd "${SERVER_DIR}" && ./bin/orca-ide serve --reclaim-stale-lock --data-root "${ORCA_DATA_ROOT}" --json ) >>"${LOG_FILE}" 2>&1
+        : >>"${LOG_FILE}"
+        spawn_runtime
+        wait_ready; rc=$?
+    fi
+    [ "$rc" = "0" ] || { fail_start "Orca 运行时 60 秒内未就绪（端口 ${RUNTIME_PORT}）。"; return 1; }
+
+    extract_pairing || log_msg "WARN 没解析到配对信息（运行时可用，页面只显示端口）"
+
+    local node; node="$(node_bin)"
+    [ -x "$node" ] || { fail_start "找不到 node（自带运行时缺失）"; return 1; }
+    start_bg "${PAGE_PID_FILE}" "${TRIM_APPDEST}" "$node" "${TRIM_APPDEST}/pairpage.mjs" \
+        --port "${WEB_PORT}" --pairing "${PAIR_FILE}" --runtime-port "${RUNTIME_PORT}" || {
+        fail_start "配对页启动失败（端口 ${WEB_PORT}）。"; return 1; }
+
+    local i
+    for i in $(seq 1 20); do port_in_use "${WEB_PORT}" && break; sleep 1; done
+    port_in_use "${WEB_PORT}" || { fail_start "配对页 20 秒内未监听 ${WEB_PORT}。"; return 1; }
+
+    set_url "/"
+    log_msg "ready (runtime pid $(cat "${PID_FILE}" 2>/dev/null), page pid $(cat "${PAGE_PID_FILE}" 2>/dev/null))"
+    return 0
+}
+
+case "$1" in
+    start)   start_app ;;
+    stop)    stop_app; exit 0 ;;
+    restart) stop_app; sleep 1; start_app ;;
+    status)
+        # 端口在监听是权限无关、负载无关的判据
+        port_in_use "${WEB_PORT}" && exit 0
+        pid_alive "${PID_FILE}" && exit 4
+        exit 3 ;;
+    *) echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

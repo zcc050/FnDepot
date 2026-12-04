@@ -1,0 +1,6 @@
+#!/bin/bash
+source "$(dirname "$0")/common"
+stop_bg "${PAGE_PID_FILE}" 5
+stop_bg "${PID_FILE}" 10
+kill_orca_tree
+exit 0

@@ -1,0 +1,6 @@
+#!/bin/bash
+source "$(dirname "$0")/common"
+chmod +x "${SERVER_DIR}/bin/orca-ide" 2>/dev/null
+install_log "升级完成: $(head -1 "${SERVER_DIR}/VERSION" 2>/dev/null)"
+echo "升级完成" >"${TRIM_TEMP_LOGFILE}"
+exit 0
