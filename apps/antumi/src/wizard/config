@@ -1,0 +1,27 @@
+[
+  {
+    "stepTitle": "Antumi 远程后端",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "修改端口会重启应用。"
+      },
+      {
+        "type": "text",
+        "field": "launcher_port",
+        "label": "说明页端口",
+        "initValue": "6778",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入端口号"
+          },
+          {
+            "pattern": "^[0-9]{2,5}$",
+            "message": "请输入合法端口号"
+          }
+        ]
+      }
+    ]
+  }
+]

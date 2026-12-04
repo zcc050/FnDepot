@@ -1,0 +1,33 @@
+#!/bin/bash
+# Antumi 远程后端：只提供一个说明/自检页；真正的 Antumi 界面在桌面端。
+source "$(dirname "$0")/common"
+
+start_app() {
+    stop_bg "${PID_FILE}" 5
+    : >"${LOG_FILE}"
+    if port_in_use "${WEB_PORT}"; then
+        log_msg "FAIL 端口 ${WEB_PORT} 被占用"
+        echo "端口 ${WEB_PORT} 已被其他程序占用，请换端口或先停掉占用程序。" >"${TRIM_TEMP_LOGFILE}"
+        return 1
+    fi
+    local py; py="$(py_bin)"
+    [ -n "$py" ] || { log_msg "FAIL 没有 python3"; echo "系统缺少 python3，无法启动说明页。" >"${TRIM_TEMP_LOGFILE}"; return 1; }
+    local ver; ver="$(awk -F'= *' '/^version/{print $2}' "${TRIM_APPDEST}/manifest" 2>/dev/null | tr -d '[:space:]')"
+    start_bg "${PID_FILE}" "${TRIM_APPDEST}" "$py" "${TRIM_APPDEST}/guide.py" \
+        --port "${WEB_PORT}" --backend-dir "${SERVER_DIR}" --version "${ver:-unknown}" || {
+        log_msg "FAIL 说明页启动失败"; tail -20 "${LOG_FILE}" >&2; return 1; }
+    local i
+    for i in $(seq 1 15); do port_in_use "${WEB_PORT}" && break; sleep 1; done
+    port_in_use "${WEB_PORT}" || { log_msg "FAIL 15 秒内未监听 ${WEB_PORT}"; return 1; }
+    set_url "/"
+    log_msg "ready (pid $(cat "${PID_FILE}" 2>/dev/null), port ${WEB_PORT})"
+    return 0
+}
+
+case "$1" in
+    start)   start_app ;;
+    stop)    stop_bg "${PID_FILE}" 8; exit 0 ;;
+    restart) stop_bg "${PID_FILE}" 5; sleep 1; start_app ;;
+    status)  port_in_use "${WEB_PORT}" && exit 0; pid_alive "${PID_FILE}" && exit 4; exit 3 ;;
+    *) echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

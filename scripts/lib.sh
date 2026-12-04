@@ -52,11 +52,14 @@ latest_release() {
 import json, re, sys
 want = sys.argv[1] if len(sys.argv) > 1 else "stable"
 bad = re.compile(r"(nightly|alpha|beta|preview|rc)", re.I)
+pat = sys.argv[2] if len(sys.argv) > 2 else ""
 for r in json.load(sys.stdin):
+    tag = r["tag_name"]
     if r.get("draft"): continue
-    if want == "stable" and (r.get("prerelease") or bad.search(r["tag_name"])): continue
-    print(r["tag_name"], r["published_at"]); break
-' "$2"
+    if want == "stable" and (r.get("prerelease") or bad.search(tag)): continue
+    if pat and not re.match(pat, tag): continue
+    print(tag, r["published_at"]); break
+' "$2" "${3:-}"
 }
 
 # gh_asset_meta <owner/repo> <tag> <asset-name> -> "<id> sha256:<hex>"（取不到则空）
@@ -214,10 +217,18 @@ app_release_repo() {  # app_release_repo <app> -> owner/repo
     esac
 }
 
+# 个别仓库混着别的产品线 release（如 antumi 的 mobile-v*），用正则圈定该应用的 tag。
+app_tag_filter() {  # app_tag_filter <app> -> 正则 或 空
+    case "${1:-}" in
+        antumi) echo "^v[0-9]+[.][0-9]+[.][0-9]+$" ;;
+        *) return 1 ;;
+    esac
+}
+
 app_version() {  # app_version <app> -> "<version> <published_at> <tag>"
     local app="${1:?app_version 需要 app}" repo tag pub
     repo="$(app_release_repo "$app")" || return 1
-    read -r tag pub <<<"$(latest_release "$repo" stable)"
+    read -r tag pub <<<"$(latest_release "$repo" stable "$(app_tag_filter "$app" 2>/dev/null || true)")"
     [ -n "${tag:-}" ] || return 1
     printf '%s %s %s\n' "${tag#v}" "${pub:-}" "$tag"
 }

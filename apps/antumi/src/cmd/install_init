@@ -1,0 +1,7 @@
+#!/bin/bash
+source "$(dirname "$0")/common"
+if port_in_use "${WEB_PORT}"; then
+    echo "端口 ${WEB_PORT} 已被占用，请换端口或先停掉占用程序。" >"${TRIM_TEMP_LOGFILE}"; exit 1
+fi
+echo "端口检测通过（说明页 ${WEB_PORT}）" >"${TRIM_TEMP_LOGFILE}"
+exit 0

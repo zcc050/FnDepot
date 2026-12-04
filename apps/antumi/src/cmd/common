@@ -1,0 +1,21 @@
+#!/bin/bash
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH}"
+APPNAME="antumi"
+WEB_PORT="${launcher_port:-6778}"
+SERVER_DIR="${TRIM_APPDEST}/server"
+LOG_DIR="${TRIM_PKGVAR}/logs"
+LOG_FILE="${LOG_DIR}/${APPNAME}.log"
+PID_FILE="${TRIM_PKGVAR}/${APPNAME}.pid"
+export HOME="${TRIM_PKGHOME}"
+export XDG_CONFIG_HOME="${TRIM_PKGHOME}/.config"
+export XDG_DATA_HOME="${TRIM_PKGHOME}/.local/share"
+export XDG_CACHE_HOME="${TRIM_PKGHOME}/.cache"
+mkdir -p "${LOG_DIR}" "${TRIM_PKGHOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}"
+log_msg() { echo "$(date '+%F %T') - $*" >>"${LOG_FILE}"; }
+install_log() { echo "$(date '+%F %T') $*" >&2; }
+port_in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+pid_alive() { [ -s "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
+py_bin() { command -v python3 || command -v python; }
+start_bg() { local pf="$1" dir="$2"; shift 2; ( cd "$dir" && exec "$@" >>"${LOG_FILE}" 2>&1 ) & echo $! >"$pf"; sleep 1; pid_alive "$pf"; }
+stop_bg() { local pf="$1" grace="${2:-10}" pid; pid_alive "$pf" || { rm -f "$pf"; return 0; }; pid="$(cat "$pf")"; kill -TERM "$pid" 2>/dev/null; for _ in $(seq 1 "$grace"); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done; kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null; rm -f "$pf"; return 0; }
+set_url() { local cfg="${TRIM_APPDEST}/ui/config"; [ -f "$cfg" ] || return 0; sed -i "s|\"url\": \"[^\"]*\"|\"url\": \"$1\"|" "$cfg"; sed -i "s|\"port\": \"[^\"]*\"|\"port\": \"${WEB_PORT}\"|" "$cfg" 2>/dev/null; }
