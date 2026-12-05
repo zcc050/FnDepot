@@ -1,7 +1,0 @@
-#!/bin/bash
-source "$(dirname "$0")/common"
-chmod +x "${SERVER_DIR}"/*.tar.gz 2>/dev/null
-ls -1 "${SERVER_DIR}" 2>/dev/null | while read -r f; do log_msg "backend asset: ${f}"; done
-install_log "安装完成: ${TRIM_APPDEST}"
-echo "安装完成" >"${TRIM_TEMP_LOGFILE}"
-exit 0

@@ -59,6 +59,13 @@ def main() -> int:
         "description", "自打包的飞牛 fnOS 第三方应用：magpie、Ekko Studio、T3 Code。")
 
     apps_dir = os.path.join(ROOT, "apps")
+    # 应用目录被删掉后，索引里不能留悬空条目（历史版本只在仓库历史里可追溯）
+    present = {d for d in os.listdir(apps_dir)
+               if os.path.isfile(os.path.join(apps_dir, d, "app.json"))}
+    for name in list(index["apps"]):
+        if name not in present:
+            del index["apps"][name]
+
     problems: list[str] = []
     for name in sorted(os.listdir(apps_dir)):
         app_dir = os.path.join(apps_dir, name)

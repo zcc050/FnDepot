@@ -211,16 +211,14 @@ app_release_repo() {  # app_release_repo <app> -> owner/repo
         ekko-studio) echo "EKKOLearnAI/ekko-studio" ;;
         alma)        echo "yetone/alma-releases" ;;
         ds-bot)      echo "Fei-Craft/DS-Bot" ;;
-        orca)        echo "stablyai/orca" ;;
-        antumi)      echo "flyhero/antumi" ;;
         *) return 1 ;;
     esac
 }
 
-# 个别仓库混着别的产品线 release（如 antumi 的 mobile-v*），用正则圈定该应用的 tag。
+# 可选钩子：某些仓库的 release 混着别的产品线 tag（如 mobile-v*），可用正则圈定该应用的 tag。
+# 当前没有应用需要，保留钩子便于以后新增。
 app_tag_filter() {  # app_tag_filter <app> -> 正则 或 空
     case "${1:-}" in
-        antumi) echo "^v[0-9]+[.][0-9]+[.][0-9]+$" ;;
         *) return 1 ;;
     esac
 }
@@ -228,7 +226,7 @@ app_tag_filter() {  # app_tag_filter <app> -> 正则 或 空
 app_version() {  # app_version <app> -> "<version> <published_at> <tag>"
     local app="${1:?app_version 需要 app}" repo tag pub
     repo="$(app_release_repo "$app")" || return 1
-    read -r tag pub <<<"$(latest_release "$repo" stable "$(app_tag_filter "$app" 2>/dev/null || true)")"
+    read -r tag pub <<<"$(latest_release "$repo" stable)"
     [ -n "${tag:-}" ] || return 1
     printf '%s %s %s\n' "${tag#v}" "${pub:-}" "$tag"
 }

@@ -1,5 +1,0 @@
-#!/bin/bash
-source "$(dirname "$0")/common"
-install_log "升级完成"
-echo "升级完成" >"${TRIM_TEMP_LOGFILE}"
-exit 0

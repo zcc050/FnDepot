@@ -1,4 +1,0 @@
-#!/bin/bash
-source "$(dirname "$0")/common"
-stop_bg "${PID_FILE}" 8
-exit 0
