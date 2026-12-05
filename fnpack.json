@@ -574,6 +574,18 @@
               "size": 44345314
             }
           }
+        },
+        "0.1.5689-3": {
+          "changelog": "跟进上游 0.1.5689：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5689",
+          "updated_at": "2026-12-04T23:44:46Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5689-3/magpie-0.1.5689-3-x86.fpk",
+              "sha256": "ffcb20df9664ad8e57bd4c3bbbc9d4af9cb3fe96c3c651507cf69b799f2b7631",
+              "size": 44633184
+            }
+          }
         }
       }
     },
@@ -1024,6 +1036,18 @@
               "size": 239526153
             }
           }
+        },
+        "0.4.1624-2": {
+          "changelog": "跟进上游 0.4.1624：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
+          "updated_at": "2026-12-04T23:29:12Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1624-2/alma-0.4.1624-2-x86.fpk",
+              "sha256": "a2ff2018b54600bacc184e5b628afedd1672dd99432b7c4f16502ad7175d9b1e",
+              "size": 239515935
+            }
+          }
         }
       }
     },
@@ -1287,6 +1311,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.6/ds-bot-0.4.6-x86.fpk",
               "sha256": "a5461aa77e48d93381ff45e89ea984f6e2901898091d2b74b3fcb9ebe2e00bc2",
               "size": 309399207
+            }
+          }
+        },
+        "0.4.7": {
+          "changelog": "修复离线安装与升级迁移；跟进上游 0.4.7（dsh 0.2.2-rc.5，Node 24.22.3）。浏览器前端已实测加载；设置模型 Key 后才能调用 Bot。飞牛远程 Host 只从本机应用中心入口读取并精确授权，仍需实机验证 FN Connect。",
+          "updated_at": "2026-12-04T16:20:12.755Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.7/ds-bot-0.4.7-x86.fpk",
+              "sha256": "e9033bc541b0c9d0493e4ba416d956fc2b0b132bf3ffe90d89dd7bd6cc99566e",
+              "size": 308426195
             }
           }
         }
