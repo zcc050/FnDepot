@@ -1448,6 +1448,45 @@
           }
         }
       }
+    },
+    "antumi": {
+      "display_name": "Antumi",
+      "desc": "多 Agent 工作台：把 Claude Code、Codex、Cursor 等接进 NAS，浏览器打开就是完整界面",
+      "platform": [
+        "x86"
+      ],
+      "categories": [
+        "AI赋能",
+        "编程开发"
+      ],
+      "icon_url": "./apps/antumi/ICON.PNG",
+      "preview_urls": [
+        "./apps/antumi/Preview/1.png"
+      ],
+      "readme_url": "./apps/antumi/README.md",
+      "bug_report_url": "https://github.com/zcc050/FnDepot/issues",
+      "maintainer": "flyhero",
+      "maintainer_url": "https://github.com/flyhero/antumi",
+      "distributor": "zcc050",
+      "distributor_url": "https://github.com/zcc050/FnDepot",
+      "run_as": "package",
+      "install_type": "root",
+      "is_docker": true,
+      "service_port": "6778",
+      "releases": {
+        "0.22.4-4": {
+          "changelog": "首次发布 Antumi 网页版；将包内账号与归档属主统一为应用专用标识，移除构建机家目录绑定。离线测试通过；尚未在真实飞牛设备上安装/运行验证。x86 only。",
+          "updated_at": "2026-12-05T13:19:31Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/antumi-v0.22.4-4/antumi-0.22.4-4-x86.fpk",
+              "sha256": "2c1f73bf25eecbe6e8d635f7b5517d0eb1b034cbd3817086a631ed4e64967da1",
+              "size": 155241744
+            }
+          }
+        }
+      }
     }
   }
 }
