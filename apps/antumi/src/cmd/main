@@ -12,7 +12,8 @@ start_app() {
     fi
     local py; py="$(py_bin)"
     [ -n "$py" ] || { log_msg "FAIL 没有 python3"; echo "系统缺少 python3，无法启动说明页。" >"${TRIM_TEMP_LOGFILE}"; return 1; }
-    local ver; ver="$(awk -F'= *' '/^version/{print $2}' "${TRIM_APPDEST}/manifest" 2>/dev/null | tr -d '[:space:]')"
+    local cmdroot ver; cmdroot="$(cd "$(dirname "$0")/.." && pwd)"
+    ver="$(awk -F'= *' '/^version[[:space:]]*=/{print $2; exit}' "${cmdroot}/manifest" 2>/dev/null | tr -d '[:space:]')"
     start_bg "${PID_FILE}" "${TRIM_APPDEST}" "$py" "${TRIM_APPDEST}/guide.py" \
         --port "${WEB_PORT}" --backend-dir "${SERVER_DIR}" --version "${ver:-unknown}" || {
         log_msg "FAIL 说明页启动失败"; tail -20 "${LOG_FILE}" >&2; return 1; }
