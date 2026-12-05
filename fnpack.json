@@ -151,6 +151,18 @@
               "size": 252254286
             }
           }
+        },
+        "0.8.39-1": {
+          "changelog": "跟进上游 0.8.39：多 Agent 工作区与可视化工作流改进，详见 https://github.com/EKKOLearnAI/ekko-studio/releases/tag/v0.8.39",
+          "updated_at": "2026-12-05T11:03:27Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/ekko-studio-v0.8.39-1/ekko-studio-0.8.39-1-x86.fpk",
+              "sha256": "a7eeceb635628a6c998c2983b12f37f864a5bf8b1f67d488b76beae663f8a6d7",
+              "size": 252282316
+            }
+          }
         }
       }
     },
@@ -596,6 +608,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5707-3/magpie-0.1.5707-3-x86.fpk",
               "sha256": "b09dcc26f66e3ed4af1cbed49cc6d71e6691db6530e5ce3455a1b399977a710d",
               "size": 44672427
+            }
+          }
+        },
+        "0.1.5737-3": {
+          "changelog": "跟进上游 0.1.5737：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5737",
+          "updated_at": "2026-12-05T12:05:52Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5737-3/magpie-0.1.5737-3-x86.fpk",
+              "sha256": "d6c4ddef292ed0e8e4f0de83839c2c71851953fdf3ce4077bd0df56574cab545",
+              "size": 44772407
             }
           }
         }
@@ -1070,6 +1094,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1638-2/alma-0.4.1638-2-x86.fpk",
               "sha256": "7220239cb1b7b9814d7746f260a7ae3db3b41491c18e7bead031b42990160c58",
               "size": 299615896
+            }
+          }
+        },
+        "0.4.1659-2": {
+          "changelog": "跟进上游 0.4.1659：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
+          "updated_at": "2026-12-05T11:25:34Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1659-2/alma-0.4.1659-2-x86.fpk",
+              "sha256": "dbb9865f0c3887e54566ec6010454f5301400446b84b74ae18c1424fab6db39f",
+              "size": 300044485
             }
           }
         }
