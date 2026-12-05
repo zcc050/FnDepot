@@ -1460,6 +1460,18 @@
               "size": 5649581
             }
           }
+        },
+        "0.22.4-2": {
+          "changelog": "跟进上游 0.22.4：为 Antumi 桌面端的 SSH 远程模式预置官方后端包，并提供连接说明与自检页（SSH / linger / Node），详见 https://github.com/flyhero/antumi/releases/tag/v0.22.4",
+          "updated_at": "2026-12-03T16:59:05Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/antumi-v0.22.4-2/antumi-0.22.4-2-x86.fpk",
+              "sha256": "bd46e6f3c9ff8bd87aa146ba619dab14a54f7d5e1505c2a500a8b5208035e22f",
+              "size": 5649621
+            }
+          }
         }
       }
     }
