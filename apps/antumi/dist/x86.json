@@ -1,0 +1,10 @@
+{
+  "version": "0.22.4-4",
+  "arch": "x86",
+  "file": "antumi-0.22.4-4-x86.fpk",
+  "size": 155241744,
+  "sha256": "2c1f73bf25eecbe6e8d635f7b5517d0eb1b034cbd3817086a631ed4e64967da1",
+  "updated_at": "2026-12-05T13:19:31Z",
+  "os_min_version": "1.0.0",
+  "changelog": "首次发布 Antumi 网页版；将包内账号与归档属主统一为应用专用标识，移除构建机家目录绑定。离线测试通过；尚未在真实飞牛设备上安装/运行验证。x86 only。"
+}

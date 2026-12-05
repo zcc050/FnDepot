@@ -21,7 +21,9 @@ import io
 import json
 import os
 import re
+import shutil
 import struct
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -166,6 +168,104 @@ def main(path: str) -> int:
                     for key in urls:
                         if man.get("appname") and not key.startswith(man["appname"] + "."):
                             fail(f"ui/config .url key {key} 必须以 {man['appname']}. 开头")
+
+        # ---- Docker 应用额外校验（M4）----
+        # 只有 config/resource 声明了 docker-project 才触发，不影响普通应用。
+        # 远程 image 是 fnOS 现有 docker-project 的合法用法（例如 varin），
+        # 因此只要求 compose 自洽。带 build 时才要求对应 Dockerfile。
+        res_path = locate("config/resource")
+        if res_path:
+            try:
+                res = json.loads(open(res_path, encoding="utf-8").read())
+            except json.JSONDecodeError:
+                res = {}
+            docker_project = (res or {}).get("docker-project")
+            if docker_project is not None:
+                if not isinstance(docker_project, dict):
+                    fail("config/resource 的 docker-project 必须是对象")
+                    projects = []
+                else:
+                    projects = docker_project.get("projects")
+                    if not isinstance(projects, list) or not projects:
+                        fail("config/resource 的 docker-project.projects 必须是非空数组")
+                        projects = []
+                for proj in projects:
+                    if not isinstance(proj, dict):
+                        fail(f"docker-project.projects 元素必须是对象: {proj!r}")
+                        continue
+                    pname = proj.get("name") or ""
+                    rel = proj.get("path") or ""
+                    if not pname:
+                        fail("docker-project.projects 缺少 name")
+                    if not rel:
+                        fail(f"docker-project[{pname}] 缺少 path")
+                        continue
+                    # 项目目录必须留在 app.tgz 根内，避免路径穿越到校验临时目录之外。
+                    if os.path.isabs(rel) or ".." in os.path.normpath(rel).split(os.sep):
+                        fail(f"docker-project[{pname}] 的 path 非法: {rel}")
+                        continue
+                    proj_dir = os.path.normpath(os.path.join(app_root, rel))
+                    try:
+                        inside = os.path.commonpath((os.path.abspath(app_root),
+                                                     os.path.abspath(proj_dir))) == os.path.abspath(app_root)
+                    except ValueError:
+                        inside = False
+                    if not inside:
+                        fail(f"docker-project[{pname}] 的 path 越出 app.tgz: {rel}")
+                        continue
+                    if not os.path.isdir(proj_dir):
+                        fail(f"docker-project[{pname}] 的 path={rel} 在 app.tgz 里不存在")
+                        continue
+                    compose = os.path.join(proj_dir, "docker-compose.yaml")
+                    if not os.path.isfile(compose):
+                        fail(f"docker-project[{pname}] 缺少 docker-compose.yaml")
+                        continue
+                    body = open(compose, encoding="utf-8").read()
+                    code = "\n".join(
+                        ln.split(" #")[0] for ln in body.splitlines()
+                        if not ln.lstrip().startswith("#"))
+                    if not re.search(r"(?m)^services:\s*$", code):
+                        fail(f"docker-project[{pname}] 的 compose 没有 services:")
+                    else:
+                        service_block = code.split("\nnetworks:", 1)[0]
+                        if not re.search(r"(?m)^\s{2}[A-Za-z0-9_.-]+:\s*$", service_block):
+                            fail(f"docker-project[{pname}] 的 compose 没有 service 定义")
+                    for bad, why in (
+                        (r"(?m)^\s*privileged:\s*true", "不得使用 privileged"),
+                        (r"/var/run/docker\.sock", "不得挂载 docker.sock"),
+                        (r"(?m)^\s*network_mode:\s*host", "不得使用 host 网络"),
+                    ):
+                        if re.search(bad, code):
+                            fail(f"docker-project[{pname}] 违反安全基线：{why}")
+                    # 有 build 时必须有可用的 Dockerfile。没有 build 时允许
+                    # fnOS 从 registry 拉取 image，这与 varin 等已发布应用一致。
+                    img = re.search(r"(?m)^\s+image:\s*(\S+)", code)
+                    has_build = re.search(r"(?m)^\s+build:\s*(?:$|[.\"'])", code) is not None
+                    if has_build:
+                        dockerfile_name = "Dockerfile"
+                        dockerfile_match = re.search(r"(?m)^\s+dockerfile:\s*([^\s#]+)", code)
+                        if dockerfile_match:
+                            dockerfile_name = dockerfile_match.group(1).strip("\"'")
+                        dockerfile = os.path.normpath(os.path.join(proj_dir, dockerfile_name))
+                        if not os.path.isfile(dockerfile):
+                            fail(f"docker-project[{pname}] 缺少 build 指向的 Dockerfile: {dockerfile_name}")
+                    elif not img:
+                        fail(f"docker-project[{pname}] 既没有 build 也没有 image")
+                    # 有 Docker CLI 时让 Compose 做一次纯配置解析。该命令不连接
+                    # daemon，缺少 CLI 的打包环境仍可进行其余结构校验。
+                    if shutil.which("docker"):
+                        try:
+                            parsed = subprocess.run(
+                                ["docker", "compose", "-f", compose, "config", "--quiet"],
+                                capture_output=True, text=True, timeout=30,
+                            )
+                        except (OSError, subprocess.TimeoutExpired) as exc:
+                            fail(f"docker-project[{pname}] compose 解析失败: {exc}")
+                        else:
+                            if parsed.returncode != 0:
+                                detail = (parsed.stderr or parsed.stdout).strip().splitlines()
+                                fail(f"docker-project[{pname}] compose 解析失败: "
+                                     f"{detail[-1] if detail else '未知错误'}")
 
         wiz_dir = os.path.join(tmp, "wizard")
         if os.path.isdir(wiz_dir):

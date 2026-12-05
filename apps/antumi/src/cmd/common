@@ -1,0 +1,462 @@
+#!/bin/bash
+# Antumi 网页版 —— 生命周期公共函数
+#
+# 被 main / install_callback / upgrade_callback / uninstall_callback / config_callback
+# 以及各 init 脚本共同 source（init 脚本里 TRIM_PKGVAR 可能还没建，见第 22 行的容错）。
+#
+# 容器归属：飞牛 docker 应用（app.json is_docker=true、config/resource 声明 docker-project），
+# 项目的创建/启动/停止由应用中心按 docker-project 管理。本文件只做三件平台做不到的事：
+#   1) 宿主侧把载荷、口令、数据目录准备成容器 uid 1000 可读可写的样子；
+#   2) 幂等的健康查询；
+#   3) 单容器级别的 stop/restart（升级、卸载、改口令时用），不碰同项目的其它容器。
+
+APPNAME="antumi"
+CONTAINER_NAME="antumi"
+APP_DIR="${TRIM_PKGVAR}/app"
+DATA_DIR="${TRIM_PKGVAR}/data"
+SECRET_DIR="${DATA_DIR}/secrets"
+PASS_FILE="${SECRET_DIR}/web_password"
+LOG_DIR="${TRIM_PKGVAR}/logs"
+LOG_FILE="${LOG_DIR}/lifecycle.log"
+# 镜像 tag 与包版本严格一致（gate.py/entrypoint.sh/healthcheck.sh 都 COPY 进镜像）
+IMAGE_TAG="antumi-web:0.22.4-4"
+DOCKER_DIR="${TRIM_APPDEST}/docker"
+# 容器唯一对外端口，固定值。与 manifest service_port、app/ui/config 的 port、
+# compose 的端口映射必须一致；不再由向导下发，避免「向导改了端口但 compose 没跟上」。
+GATE_PORT="6778"
+START_TIMEOUT="${ANTUMI_START_TIMEOUT:-180}"
+
+mkdir -p "${LOG_DIR}" 2>/dev/null || true
+
+log_msg() {
+    local line
+    line="$(date -u +%Y-%m-%dT%H:%M:%SZ) [$APPNAME] $*"
+    echo "${line}" >&2
+    printf '%s\n' "${line}" >>"${LOG_FILE}" 2>/dev/null || true
+}
+
+# 只记录失败原因到安装日志，不打印任何口令内容
+log_fail() {
+    log_msg "ERROR: $*"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '[%s] %s\n' "${APPNAME}" "$*" >>"${TRIM_TEMP_LOGFILE}" 2>/dev/null || true
+    fi
+}
+
+# 警告：同样写进安装/升级日志窗口，但不带 ERROR 前缀，不表示流程失败。
+# 首次启动的外网依赖属于「必须让用户在安装阶段看到」的信息，用它。
+log_warn() {
+    log_msg "WARN: $*"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '[%s] 注意: %s\n' "${APPNAME}" "$*" >>"${TRIM_TEMP_LOGFILE}" 2>/dev/null || true
+    fi
+}
+
+require_docker() {
+    command -v docker >/dev/null 2>&1 || { log_fail "docker CLI 不存在"; return 1; }
+    if ! docker info >/dev/null 2>&1; then
+        log_fail "docker 守护进程不可达（当前账号没有 docker.sock 权限，或 daemon 未运行）"
+        return 1
+    fi
+    return 0
+}
+
+# 注：这里刻意**不提供** compose 包装函数。容器归飞牛 docker-project 管，
+# 脚本一旦能 compose up/down 就会与平台抢同一个项目（P0-2）。
+# 需要动容器时只用下面的 is_running / health_state / stop_app / restart_app，
+# 它们都是单容器粒度，不碰项目、不 remove-orphans、不 prune。
+
+is_running() {
+    docker inspect -f '{{.State.Running}}' "${CONTAINER_NAME}" 2>/dev/null | grep -q '^true$'
+}
+
+container_exists() {
+    docker inspect -f '{{.Id}}' "${CONTAINER_NAME}" >/dev/null 2>&1
+}
+
+# 原始健康状态字符串：healthy / starting / unhealthy / none（无 healthcheck）
+health_state() {
+    docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' \
+        "${CONTAINER_NAME}" 2>/dev/null || echo "unknown"
+}
+
+# 健康状态：容器层面 running + healthcheck 通过
+is_healthy() {
+    local status
+    status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' \
+        "${CONTAINER_NAME}" 2>/dev/null)" || return 1
+    [ "${status}" = "healthy" ]
+}
+
+container_exit_code() {
+    docker inspect -f '{{.State.ExitCode}}' "${CONTAINER_NAME}" 2>/dev/null || echo "unknown"
+}
+
+# 某个镜像 tag 的镜像 ID（本地没有则返回空串，不报错）
+image_id() {
+    docker image inspect -f '{{.Id}}' "$1" 2>/dev/null || true
+}
+
+# 运行中容器实际使用的镜像 ID（容器不存在则返回空串）
+container_image_id() {
+    docker inspect -f '{{.Image}}' "${CONTAINER_NAME}" 2>/dev/null || true
+}
+
+# 容器是否已经在跑 ${IMAGE_TAG} 这一版镜像。
+#
+# 为什么需要它：gate.py / entrypoint.sh / healthcheck.sh 是 COPY 进镜像的，
+# 换了包但容器没换镜像，跑的还是旧的安全代码。而 `docker restart` 复用容器
+# 已存的 Config.Image，**不会**换镜像 —— 所以「restart 成功 + healthy」不能
+# 证明升级生效。
+#
+# 返回：0 一致 / 1 落后（容器仍是旧镜像）/ 2 无法判定（容器或镜像不存在、docker 不可用）
+image_is_current() {
+    local want have
+    want="$(image_id "${IMAGE_TAG}")"
+    [ -n "${want}" ] || return 2
+    have="$(container_image_id)"
+    [ -n "${have}" ] || return 2
+    [ "${want}" = "${have}" ] && return 0
+    return 1
+}
+
+# 把宿主上的某个路径交给容器 uid 1000。
+#
+# 为什么单独写一个：install_callback 以 root 执行（app.json install_type=root），
+# config/upgrade 回调却可能以应用账号执行，后者的 chown 一定 EPERM。
+# 只要属主已经是 1000:1000 就算成功，否则才算失败 —— 这样三个回调都能安全复用。
+ensure_owner_1000() {
+    local p="$1"
+    local owner
+    [ -e "${p}" ] || { log_fail "路径不存在: ${p}"; return 1; }
+    if chown 1000:1000 "${p}" 2>/dev/null; then
+        return 0
+    fi
+    owner="$(stat -c '%u:%g' "${p}" 2>/dev/null || echo '')"
+    [ "${owner}" = "1000:1000" ] && return 0
+    return 1
+}
+
+# 端口是否已被监听（install_init 用）。ss 缺失时退回 /proc/net/tcp。
+port_in_use() {
+    local port="$1"
+    if command -v ss >/dev/null 2>&1; then
+        ss -tln 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${port}\$" && return 0
+        return 1
+    fi
+    local hex
+    hex="$(printf '%04X' "${port}")"
+    grep -qE ":${hex} [0-9A-Fa-f]{8}:[0-9A-Fa-f]{4} 0A" \
+        /proc/net/tcp /proc/net/tcp6 2>/dev/null && return 0
+    return 1
+}
+
+# TCP 连通性探测（首次构建的外网预检用）。$1 host $2 port $3 超时秒
+probe_tcp() {
+    local host="$1" port="$2" t="${3:-${ANTUMI_PROBE_TIMEOUT:-6}}"
+    if command -v timeout >/dev/null 2>&1; then
+        timeout "${t}" bash -c "exec 3<>/dev/tcp/${host}/${port}" >/dev/null 2>&1
+        return $?
+    fi
+    ( exec 3<>"/dev/tcp/${host}/${port}" ) >/dev/null 2>&1
+}
+
+# apt 镜像源的主机名（允许传 scheme/路径，取主机段）
+apt_mirror() {
+    local m="${ANTUMI_APT_MIRROR:-deb.debian.org}"
+    m="${m#http://}"; m="${m#https://}"
+    printf '%s\n' "${m%%/*}"
+}
+
+# 首次启动的外网依赖预检（P0-3）。
+#
+# 背景：Dockerfile 要 pull 基础镜像并按 apt 装约 262 个包（约 195MB 下载 / 664MB 落盘）。
+# 在无外网或慢源环境下，装完点开必然打不开，且用户只看到一个转不出来的页面。
+# 这里不阻断安装（飞牛可能配了 docker 镜像加速器或内网 apt 镜像，判死会误伤），
+# 但一定把结论写进 TRIM_TEMP_LOGFILE —— 用户要在安装完成那一步就看到。
+check_build_prereqs() {
+    local mirror mirror_host problems=0
+    mirror="$(apt_mirror)"
+    if ! require_docker 2>/dev/null; then
+        log_warn "当前账号连不上 docker 守护进程：镜像留给飞牛在首次启动时构建（compose 里带 build）。首次启动需要外网。"
+        return 0
+    fi
+    if docker image inspect "${IMAGE_TAG}" >/dev/null 2>&1; then
+        log_msg "预检：镜像 ${IMAGE_TAG} 已在本地，首次启动不需要外网"
+        return 0
+    fi
+    if probe_tcp "${mirror}" 80 6 || probe_tcp "${mirror}" 443 6; then
+        log_msg "预检：apt 源 ${mirror} 可达"
+    else
+        log_fail "预检：apt 源 ${mirror} 不可达"
+        problems=1
+    fi
+    if probe_tcp registry-1.docker.io 443 6; then
+        log_msg "预检：基础镜像仓库 registry-1.docker.io 可达"
+    else
+        log_warn "预检：registry-1.docker.io 不可达（若已配置 docker 镜像加速器可忽略）"
+    fi
+    if [ "${problems}" -ne 0 ]; then
+        log_warn "首次启动需要外网：要 pull 基础镜像并 apt 装约 262 个包（约 195MB 下载 / 664MB 落盘，慢源下 10-20 分钟）。可以：①设 ANTUMI_APT_MIRROR=mirrors.tencentyun.com 后重装；②用 build-image.sh export 出离线 tar 再 docker load 导入。"
+        return 1
+    fi
+    return 0
+}
+
+# 确保本地镜像存在；不存在就在 ${DOCKER_DIR} 现场构建。
+#
+# 为什么还要在宿主侧建：compose 里用了 build:，但飞牛应用中心自己执行 compose up 时
+# 不一定会带 --build。先把镜像建好，平台侧 up 就只需要「有镜像」。
+# 注意 apt 源可以用 ANTUMI_APT_MIRROR 覆盖（国内机器默认源常常几十 KB/s）。
+ensure_image() {
+    local mirror
+    mirror="$(apt_mirror)"
+    require_docker || return 1
+    if docker image inspect "${IMAGE_TAG}" >/dev/null 2>&1; then
+        log_msg "镜像已存在: ${IMAGE_TAG}"
+        return 0
+    fi
+    [ -f "${DOCKER_DIR}/Dockerfile" ] || { log_fail "缺少 Dockerfile: ${DOCKER_DIR}/Dockerfile"; return 1; }
+    log_msg "本地构建镜像 ${IMAGE_TAG}（APT_MIRROR=${mirror}；首次约 195MB 下载 / 664MB 落盘，10-20 分钟）"
+    if docker build \
+            --build-arg "APT_MIRROR=${mirror}" \
+            -t "${IMAGE_TAG}" "${DOCKER_DIR}" >>"${LOG_FILE}" 2>&1; then
+        log_msg "镜像构建完成: ${IMAGE_TAG}"
+        return 0
+    fi
+    log_fail "镜像构建失败，见 ${LOG_FILE}"
+    return 1
+}
+
+# 停掉自己的容器（只停这一个，不 down 项目、不 remove-orphans、不 prune）。
+#
+# 为什么不用 compose down：本应用声明了 docker-project，项目归应用中心管；
+# 再叠一次 down 就是双管，而且 `--remove-orphans` 会连带清掉同项目里别的容器（P0-2）。
+stop_app() {
+    if ! require_docker; then
+        log_msg "跳过 stop：docker 不可用"
+        return 1
+    fi
+    if ! container_exists; then
+        log_msg "容器 ${CONTAINER_NAME} 不存在，无需 stop"
+        return 0
+    fi
+    log_msg "stop container ${CONTAINER_NAME}"
+    if docker stop --time 25 "${CONTAINER_NAME}" >>"${LOG_FILE}" 2>&1; then
+        return 0
+    fi
+    log_fail "docker stop ${CONTAINER_NAME} 失败"
+    return 1
+}
+
+# 重启自己的容器（改口令、升级后让容器重读宿主侧文件）。
+# 容器还没被平台创建时什么都不做 —— 平台下次启动会用新配置创建。
+restart_app() {
+    if ! require_docker; then
+        log_msg "跳过 restart：docker 不可用"
+        return 1
+    fi
+    if ! container_exists; then
+        log_msg "容器 ${CONTAINER_NAME} 尚未创建，跳过 restart（平台首次启动会创建）"
+        return 0
+    fi
+    log_msg "restart container ${CONTAINER_NAME}"
+    if docker restart --time 25 "${CONTAINER_NAME}" >>"${LOG_FILE}" 2>&1; then
+        return 0
+    fi
+    log_fail "docker restart ${CONTAINER_NAME} 失败"
+    return 1
+}
+
+# 等容器 healthy；超时/退出则把最近日志写进 lifecycle.log 并返回 1
+wait_healthy() {
+    local timeout="${1:-${START_TIMEOUT}}"
+    local deadline=$(( SECONDS + timeout ))
+    while [ "${SECONDS}" -lt "${deadline}" ]; do
+        if ! is_running; then
+            log_fail "容器已退出（exit=$(container_exit_code)），最近日志："
+            docker logs --tail 40 "${CONTAINER_NAME}" >>"${LOG_FILE}" 2>&1 || true
+            return 1
+        fi
+        if is_healthy; then
+            return 0
+        fi
+        sleep 3
+    done
+    log_fail "${timeout}s 内未通过健康检查（当前 health=$(health_state)），最近日志："
+    docker logs --tail 40 "${CONTAINER_NAME}" >>"${LOG_FILE}" 2>&1 || true
+    return 1
+}
+
+# 生成/更新口令文件。口令只落 0600 文件，不进 URL、不进环境、不进日志。
+# 参数：$1 = 明文口令（可空，空则保持现有）
+write_password_file() {
+    local pw="${1:-}"
+    mkdir -p "${SECRET_DIR}" || { log_fail "无法创建 ${SECRET_DIR}"; return 1; }
+    chmod 700 "${SECRET_DIR}" 2>/dev/null || true
+
+    if [ -z "${pw}" ]; then
+        if [ -s "${PASS_FILE}" ]; then
+            chmod 600 "${PASS_FILE}" 2>/dev/null || true
+            # 口令没变也要把属主修好：0.22.4-3 与首版 0.22.4-4 装出来的
+            # web_password 是 root:root，容器内 uid 1000 读不到（P0-1）。
+            ensure_owner_1000 "${PASS_FILE}" || {
+                log_fail "现有口令文件 ${PASS_FILE} 无法交给 uid 1000"
+                return 1
+            }
+            log_msg "沿用现有口令文件"
+            return 0
+        fi
+        log_fail "未提供口令且不存在现有口令文件，拒绝使用任何内置默认值"
+        return 1
+    fi
+
+    if [ "${#pw}" -lt 8 ]; then
+        log_fail "口令长度不足 8 位"
+        return 1
+    fi
+
+    # 旧实现里的兜底口令，显式拒绝
+    case "${pw}" in
+        antumi123|password|passw0rd|12345678|123456789|admin123|antumi|changeme|qwerty123)
+            log_fail "口令在弱口令黑名单里"
+            return 1
+            ;;
+    esac
+
+    local old_umask
+    old_umask="$(umask)"
+    umask 077
+    printf '%s' "${pw}" >"${PASS_FILE}" || {
+        umask "${old_umask}"
+        log_fail "写入口令文件失败"
+        return 1
+    }
+    umask "${old_umask}"
+    chmod 600 "${PASS_FILE}"
+    # 容器以 uid 1000 运行：文件不交给它，容器内 gate.py 的 open() 直接 PermissionError
+    # → gate exit 2 → entrypoint 等端口超时 → 容器无限重启（P0-1）。
+    # install / upgrade / config 三个回调都走这个函数，一处修全。
+    ensure_owner_1000 "${PASS_FILE}" || {
+        log_fail "无法把口令文件 ${PASS_FILE} 交给 uid 1000"
+        return 1
+    }
+    log_msg "口令已写入 ${PASS_FILE}（0600，属主 1000:1000）"
+    return 0
+}
+
+# 从随包 AppImage 解出 Electron 载荷到 APP_DIR。
+#
+# 两步式：先解到 <target>.new 并校验，再原子替换 <target>；替换失败会把旧目录恢复回去。
+# 成功后**保留** <target>.old，由调用方在确认容器能起来之后调 finalize_payload 删除（P1-3）：
+# 旧实现在这里就删了备份，一旦新载荷起不来，平台回滚 fpk 也救不回宿主侧载荷。
+extract_payload() {
+    local appimage="$1"
+    local target="$2"
+    local staging="${target}.new"
+    local backup="${target}.old"
+
+    [ -f "${appimage}" ] || { log_fail "AppImage 不存在: ${appimage}"; return 1; }
+    chmod +x "${appimage}" 2>/dev/null || true
+
+    rm -rf "${staging}" "${backup}"
+    mkdir -p "${staging}" || { log_fail "无法创建 ${staging}"; return 1; }
+
+    log_msg "解包 AppImage -> ${staging}"
+    if ! ( cd "${staging}" && "${appimage}" --appimage-extract >/dev/null 2>&1 ); then
+        log_fail "AppImage 解包失败"
+        rm -rf "${staging}"
+        return 1
+    fi
+
+    if [ ! -d "${staging}/squashfs-root" ]; then
+        log_fail "解包结果里没有 squashfs-root"
+        rm -rf "${staging}"
+        return 1
+    fi
+
+    # 载荷完整性：主程序必须存在且可执行，否则容器起来也是坏的
+    if [ ! -f "${staging}/squashfs-root/antumi" ]; then
+        log_fail "解包结果里没有 antumi 主程序"
+        rm -rf "${staging}"
+        return 1
+    fi
+    chmod +x "${staging}/squashfs-root/antumi" 2>/dev/null || true
+
+    mkdir -p "$(dirname "${target}")" 2>/dev/null || true
+
+    # 原子替换（同一文件系统内 rename）
+    if [ -e "${target}" ]; then
+        mv "${target}" "${backup}" || {
+            log_fail "无法把现有载荷移到 ${backup}，保持原状"
+            rm -rf "${staging}"
+            return 1
+        }
+    fi
+    if ! mv "${staging}/squashfs-root" "${target}"; then
+        log_fail "新载荷落地失败，回滚到旧版本"
+        [ -e "${backup}" ] && mv "${backup}" "${target}"
+        rm -rf "${staging}"
+        return 1
+    fi
+    rm -rf "${staging}"
+
+    # 容器以 uid 1000 只读挂载 /opt/antumi：载荷是 root 解出来的，
+    # 必须保证其它用户可读可进入，否则 Electron 二进制 exec 失败（P0-1 同类接缝）。
+    # 只加读/进入权限，不改属主 —— 载荷由平台随包替换，属主无关紧要。
+    chmod -R a+rX "${target}" 2>/dev/null || log_warn "无法放开 ${target} 的读权限，容器内可能读不到载荷"
+    log_msg "payload extracted: ${target}/antumi (old payload kept at ${backup})"
+    return 0
+}
+
+# 载荷替换成功且容器确认可用之后，删掉旧载荷备份
+finalize_payload() {
+    local target="${1:-${APP_DIR}}"
+    local backup="${target}.old"
+    if [ -e "${backup}" ]; then
+        rm -rf "${backup}" && log_msg "已删除旧载荷备份 ${backup}"
+    fi
+    return 0
+}
+
+# 把旧载荷换回来（升级失败时用）
+rollback_payload() {
+    local target="${1:-${APP_DIR}}"
+    local backup="${target}.old"
+    if [ ! -e "${backup}" ]; then
+        log_fail "没有可回滚的旧载荷 ${backup}"
+        return 1
+    fi
+    if rm -rf "${target}" && mv "${backup}" "${target}"; then
+        log_msg "已回滚到旧载荷 ${target}"
+        return 0
+    fi
+    log_fail "回滚旧载荷失败，${backup} 仍保留"
+    return 1
+}
+
+# 数据目录：容器以 uid 1000 运行，宿主侧目录必须可读写。
+#
+# 只对自建目录做**非递归** chown：容器写进来的用户数据本来就属于 1000，
+# 递归 chown 在大数据目录上既慢，又会把用户自己调整过的属主一起覆盖掉。
+# 目录里可能残留 root 属主的文件（首版装出来的口令文件就是），
+# 那些由 write_password_file / ensure_owner_1000 单独修。
+ensure_data_dirs() {
+    local d
+    mkdir -p "${DATA_DIR}/home" "${DATA_DIR}/config" "${DATA_DIR}/cache" \
+             "${DATA_DIR}/logs" "${DATA_DIR}/tmp" "${SECRET_DIR}" || {
+        log_fail "无法创建数据目录 ${DATA_DIR}"
+        return 1
+    }
+    chmod 700 "${SECRET_DIR}" 2>/dev/null || true
+    for d in "${DATA_DIR}" "${DATA_DIR}/home" "${DATA_DIR}/config" "${DATA_DIR}/cache" \
+             "${DATA_DIR}/logs" "${DATA_DIR}/tmp" "${SECRET_DIR}"; do
+        chown 1000:1000 "${d}" 2>/dev/null || true
+    done
+    # secrets 目录必须真的落到 1000：0700 + root 属主 = 容器内连 stat 都做不到（P0-1）
+    ensure_owner_1000 "${SECRET_DIR}" || {
+        log_fail "无法把 ${SECRET_DIR} 交给 uid 1000"
+        return 1
+    }
+    return 0
+}

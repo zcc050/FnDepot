@@ -1,0 +1,67 @@
+# Antumi 网页版 —— fnOS docker-project 组合定义
+#
+# 镜像**不依赖任何远程仓库**：Dockerfile 就在本目录，compose 用 build 现场构建，
+# 打上本地 tag（antumi-web:<version>）。这样安装/启动不依赖 GHCR 可达性，
+# 也不会因为「镜像仓库里没有这个 tag」而永远起不来。
+# 需要离线分发时，用 build-image.sh export 出 tar，在目标机 docker load 即可。
+#
+# 安全基线（逐条对应 SECURITY.md H5）：
+#   * 非 root：user 1000:1000
+#   * 无 privileged
+#   * 不挂 /var/run/docker.sock
+#   * 无 network_mode: host
+#   * 只映射一个端口：gate 的 6778（x11vnc/websockify/CDP 都在容器内回环）
+#   * restart: unless-stopped + init: true + stop_grace_period
+#   * read_only 根文件系统 + tmpfs 给 /tmp（Electron/Xvfb 需要写 /tmp）
+
+services:
+  antumi:
+    # 本地构建 + 本地 tag：up 时若镜像不存在会自动 build，不 pull 远程仓库
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # tag 必须与包版本一致：gate.py / entrypoint.sh / healthcheck.sh 是 COPY 进镜像的，
+    # tag 不随版本变，安全修复就不会生效。build.sh 会强制校验这一点。
+    image: antumi-web:0.22.4-4
+    container_name: antumi
+    init: true
+    stop_grace_period: "20s"
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=512m
+    ports:
+      # 端口固定 6778：与本包 manifest 的 service_port、app/ui/config 的 port 必须一致。
+      # 不给用户改端口 —— 应用中心按 docker-project 管理容器，改一半（向导改了、
+      # 平台检查的还是 6778）只会得到「检查通过但打不开」。
+      - "6778:6778"
+    environment:
+      # 口令**不**走环境变量：环境变量会出现在 docker inspect 与 /proc/<pid>/environ 里，
+      # 任何在 docker 组的账号都能读到。口令只存在于宿主侧 0600 文件
+      # /vol1/@appdata/antumi/data/secrets/web_password（由安装/配置回调写入），
+      # 经下面的 /data 卷挂进容器，由 gate 用 --password-file 读取。
+      ANTUMI_GATE_PORT: "6778"
+      ANTUMI_WS_PORT: "6779"
+      ANTUMI_VNC_PORT: "5901"
+      ANTUMI_DISPLAY: "99"
+      ANTUMI_GEOMETRY: "1920x1080x24"
+      ANTUMI_CDP: "1"
+      TZ: Asia/Shanghai
+    volumes:
+      # 应用载荷（安装回调从随包 AppImage 解出），只读挂载
+      - /vol1/@appdata/antumi/app:/opt/antumi:ro
+      # 用户数据：桌面配置、缓存、日志
+      - /vol1/@appdata/antumi/data:/data
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/antumi-healthcheck"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 90s
+    networks:
+      - trim-default
+
+networks:
+  trim-default:
+    external: true

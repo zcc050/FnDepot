@@ -1,0 +1,20 @@
+#!/bin/bash
+# Runs before files are copied. Fail early on an unusable environment.
+set -euo pipefail
+source "$(dirname "$0")/common"
+
+# 端口固定 6778：与 manifest service_port、app/ui/config 的 port、compose 的映射一致。
+# 不再从向导取 launcher_port —— 向导改了端口而 compose 没跟上的坑（P1-1 / P1-2）。
+PORT="${GATE_PORT}"
+LOGFILE="${TRIM_TEMP_LOGFILE:-/dev/null}"
+
+if port_in_use "${PORT}"; then
+    echo "端口 ${PORT} 已被占用，请先停掉占用该端口的服务后重试" >"${LOGFILE}"
+    exit 1
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "系统缺少 python3，无法启动网页服务" >"${LOGFILE}"
+    exit 1
+fi
+echo "端口 ${PORT} 检测通过" >"${LOGFILE}"
+exit 0

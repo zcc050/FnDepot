@@ -1,0 +1,7 @@
+#!/bin/bash
+# 升级前：先停自己的容器，避免覆盖运行中的文件。
+# 只停 antumi 这一个容器，不 down 项目、不 remove-orphans、不 prune（P0-2）。
+set -euo pipefail
+source "$(dirname "$0")/common"
+stop_app || log_msg "升级前停止容器失败，继续升级"
+exit 0

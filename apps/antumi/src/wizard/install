@@ -1,0 +1,35 @@
+[
+  {
+    "stepTitle": "Antumi 安装配置",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "Antumi 只有 Electron 桌面界面，这个包把桌面跑在容器里，用浏览器访问。访问口令不写进 URL、不落日志，只以 0600 权限保存在数据目录。"
+      },
+      {
+        "type": "tips",
+        "helpText": "网页端口固定为 6778，不可在此修改（容器由应用中心按 docker-project 管理）。首次安装/首次启动需要外网：要拉基础镜像并安装约 262 个软件包，约 195MB 下载 / 664MB 落盘，慢源下需要 10-20 分钟；内网机器请先把镜像导成 tar 再 docker load。"
+      },
+      {
+        "type": "text",
+        "field": "web_password",
+        "label": "访问口令（至少 8 位，必填）",
+        "initValue": "",
+        "rules": [
+          {
+            "required": true,
+            "message": "请设置访问口令"
+          },
+          {
+            "pattern": "^.{8,}$",
+            "message": "口令至少 8 位"
+          }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "安装后点应用中心的 Antumi 图标会先看到登录页，输入上面设置的口令即可进入桌面。数据保存在 /vol1/@appdata/antumi。"
+      }
+    ]
+  }
+]
