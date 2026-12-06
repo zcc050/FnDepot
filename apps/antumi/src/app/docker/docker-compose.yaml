@@ -1,6 +1,7 @@
 # Antumi 网页版 —— fnOS docker-project 组合定义
 #
-# 镜像**不依赖任何远程仓库**：Dockerfile 就在本目录，compose 用 build 现场构建，
+# 基础镜像依赖 ECR，系统依赖需 apt 下载；应用镜像在本地构建。
+# Dockerfile 就在本目录，compose 用 build 现场构建，
 # 打上本地 tag（antumi-web:<version>）。这样安装/启动不依赖 GHCR 可达性，
 # 也不会因为「镜像仓库里没有这个 tag」而永远起不来。
 # 需要离线分发时，用 build-image.sh export 出 tar，在目标机 docker load 即可。
@@ -20,9 +21,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # 首次安装要 apt 装约 262 个包（~195MB）。默认走国内镜像，避免 deb.debian.org
+        # 在国外几十 KB/s 导致「安装/启动一直转圈」。仍可用 ANTUMI_APT_MIRROR 覆盖。
+        APT_MIRROR: ${ANTUMI_APT_MIRROR:-mirrors.aliyun.com}
     # tag 必须与包版本一致：gate.py / entrypoint.sh / healthcheck.sh 是 COPY 进镜像的，
     # tag 不随版本变，安全修复就不会生效。build.sh 会强制校验这一点。
-    image: antumi-web:0.22.4-4
+    image: antumi-web:0.22.4-6
     container_name: antumi
     init: true
     stop_grace_period: "20s"

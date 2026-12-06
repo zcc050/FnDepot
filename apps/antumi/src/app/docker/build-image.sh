@@ -14,7 +14,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-IMAGE="${ANTUMI_IMAGE:-antumi-web:0.22.4-4}"
+IMAGE="${ANTUMI_IMAGE:-antumi-web:0.22.4-6}"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 need_docker() {
@@ -30,7 +30,7 @@ verify_context() {
     bash -n "${HERE}/entrypoint.sh" || die "entrypoint.sh 语法错误"
     bash -n "${HERE}/healthcheck.sh" || die "healthcheck.sh 语法错误"
     python3 -m py_compile "${HERE}/gate.py" || die "gate.py 编译失败"
-    grep -q '^FROM debian:bookworm-slim@sha256:' "${HERE}/Dockerfile" \
+    grep -q '^FROM public.ecr.aws/docker/library/debian:bookworm-slim@sha256:' "${HERE}/Dockerfile" \
         || die "Dockerfile 的基础镜像没有固定 digest"
     # 只看有效配置行，注释里出现的字面量不算
     if grep -vE '^[[:space:]]*#' "${HERE}/docker-compose.yaml" \
@@ -52,7 +52,7 @@ case "${1:-verify}" in
         echo "built ${IMAGE}"
         ;;
     export)
-        OUT="${2:-${HERE}/antumi-web-0.22.4-4.tar}"
+        OUT="${2:-${HERE}/antumi-web-0.22.4-6.tar}"
         verify_context
         need_docker
         docker build -t "${IMAGE}" "${HERE}"

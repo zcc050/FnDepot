@@ -13,7 +13,7 @@
 #   这一点的风险在 README 与 compose 注释里写明，不藏。
 # * 只暴露一个端口 6778（gate）。x11vnc / websockify / CDP 全部只绑回环。
 
-FROM debian:bookworm-slim@sha256:311f7a192fd9a92b165a86b32fa3aae9005b11849bfb1db2d4fd784559ee464f
+FROM public.ecr.aws/docker/library/debian:bookworm-slim@sha256:311f7a192fd9a92b165a86b32fa3aae9005b11849bfb1db2d4fd784559ee464f
 
 LABEL org.opencontainers.image.title="antumi-web" \
       org.opencontainers.image.description="Antumi desktop (Electron) over noVNC, gated by an authenticated entry" \
@@ -33,7 +33,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # 表现就是「装完点开一直转圈」。构建时用 --build-arg APT_MIRROR=… 覆盖。
 # 国内建议值：mirrors.tencentyun.com（腾讯云内网源，实测 32MB/s）、
 #             mirrors.aliyun.com、mirrors.tuna.tsinghua.edu.cn、mirrors.ustc.edu.cn
-ARG APT_MIRROR=deb.debian.org
+ARG APT_MIRROR=mirrors.aliyun.com
 
 RUN set -eux; \
     for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \

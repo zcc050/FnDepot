@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Antumi 0.22.4-4 打包产物静态回归。
+"""Antumi 0.22.4-6 打包产物静态回归。
 
 这一层不启动任何进程，只断言"包的结构与配置本身"符合 Docker 应用的要求，
 专门用来挡住 SECURITY.md 里那些「结构合法但其实不是 Docker 应用」的情况。
@@ -57,8 +57,8 @@ class TestAppMetadata(unittest.TestCase):
         """B1：必须是 Docker 应用，否则应用中心不会按 docker-project 处理。"""
         self.assertIs(self.meta.get("is_docker"), True)
 
-    def test_pkg_revision_4(self):
-        self.assertEqual(self.meta.get("pkg_revision"), 4)
+    def test_pkg_revision_6(self):
+        self.assertEqual(self.meta.get("pkg_revision"), 6)
 
     def test_platform_x86_only(self):
         self.assertEqual(self.meta.get("platform"), ["x86"])
@@ -80,7 +80,7 @@ class TestAppMetadata(unittest.TestCase):
     def test_manifest_version(self):
         manifest = read_text(SRC / "manifest")
         m = re.search(r"^version\s*=\s*(\S+)$", manifest, re.M)
-        self.assertEqual(m.group(1), "0.22.4-4")
+        self.assertEqual(m.group(1), "0.22.4-6")
 
 
 class TestDockerProject(unittest.TestCase):

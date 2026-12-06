@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Antumi 0.22.4-4 候选包的全部离线回归。
+# Antumi 0.22.4-6 候选包的全部离线回归。
 #
 # 这六层都不需要 docker 守护进程、不需要 X11、不需要 websockify：
 #   gate        真起 HTTP 服务、真发请求，验证认证保护静态页与 WebSocket

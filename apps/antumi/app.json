@@ -9,7 +9,7 @@
   "platform": [
     "x86"
   ],
-  "pkg_revision": 4,
+  "pkg_revision": 6,
   "upstream": "flyhero/antumi",
   "upstream_url": "https://github.com/flyhero/antumi",
   "license": "Apache-2.0",

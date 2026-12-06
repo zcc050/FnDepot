@@ -30,7 +30,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 CMD = REPO / "apps" / "antumi" / "src" / "cmd"
-IMAGE_TAG = "antumi-web:0.22.4-4"
+IMAGE_TAG = "antumi-web:0.22.4-6"
 OLD_IMAGE_TAG = "antumi-web:0.22.4-3"
 
 

@@ -1,5 +1,15 @@
 #!/bin/bash
-# 确保 docker 卷挂载的数据目录存在
-mkdir -p /vol1/@appdata/varin/data /vol1/@appdata/varin/workspaces /vol1/@appdata/varin/ssh 2>/dev/null || true
-chown -R 1000:1000 /vol1/@appdata/varin 2>/dev/null || true
-exit 0
+set -euo pipefail
+BASE="${TRIM_PKGVAR:?TRIM_PKGVAR is required}"
+case "$BASE" in /vol[0-9]*/@appdata/varin) ;; *) echo "Unexpected Varin data path" >&2; exit 1 ;; esac
+for name in data workspaces ssh; do
+    dir="$BASE/$name"
+    mkdir -p "$dir"
+    if ! chown 1000:1000 "$dir"; then
+        [ "$(stat -c '%u:%g' "$dir")" = '1000:1000' ] || {
+            echo "Varin directory requires uid:gid 1000:1000: $dir" >&2
+            exit 1
+        }
+    fi
+done
+chmod 700 "$BASE/ssh"

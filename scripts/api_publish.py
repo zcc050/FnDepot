@@ -44,7 +44,13 @@ def token() -> str:
         v = os.environ.get(k)
         if v:
             return v.strip()
-    raise SystemExit("缺少令牌：设置 GH_TOKEN / GITHUB_TOKEN / DSH_SECRET_GITHUB_TOKEN_WRITE")
+    from pathlib import Path
+    for p in (Path.home() / ".config/fndepot/token", Path(ROOT).parent / ".gh-token"):
+        if p.is_file() and p.stat().st_mode & 0o077 == 0:
+            v = p.read_text().strip()
+            if v:
+                return v
+    raise SystemExit("缺少令牌：设置 GH_TOKEN 或配置 0600 的 ~/.config/fndepot/token")
 
 
 class ApiError(RuntimeError):
@@ -161,7 +167,8 @@ def cmd_release(args) -> int:
             raise
         rel = call("POST", f"{API}/repos/{repo}/releases",
                    {"tag_name": tag, "name": title, "body": body,
-                    "draft": False, "prerelease": False})
+                    "draft": False, "prerelease": bool(getattr(args, "prerelease", False)),
+                    "make_latest": "false" if getattr(args, "prerelease", False) else "legacy"})
         print(f"release {tag} 创建 id={rel['id']}")
 
     rel = call("GET", f"{API}/repos/{repo}/releases/{rel['id']}")
@@ -257,6 +264,7 @@ def main(argv) -> int:
     p.add_argument("--version")
     p.add_argument("--arch", default="x86", choices=("x86", "arm"))
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--prerelease", action="store_true", help="候选包；不进入正式源索引")
     p.set_defaults(func=cmd_release)
 
     p = sub.add_parser("index", help="重建并提交 fnpack.json")

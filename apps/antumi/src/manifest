@@ -1,5 +1,5 @@
 appname               = antumi
-version               = 0.22.4-4
+version               = 0.22.4-6
 display_name          = Antumi
 desc                  = 多 Agent 工作台：把 Claude Code、Codex、Cursor 等接进 NAS，浏览器打开就是完整界面
 platform              = x86

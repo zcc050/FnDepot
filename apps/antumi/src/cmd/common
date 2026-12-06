@@ -19,7 +19,7 @@ PASS_FILE="${SECRET_DIR}/web_password"
 LOG_DIR="${TRIM_PKGVAR}/logs"
 LOG_FILE="${LOG_DIR}/lifecycle.log"
 # 镜像 tag 与包版本严格一致（gate.py/entrypoint.sh/healthcheck.sh 都 COPY 进镜像）
-IMAGE_TAG="antumi-web:0.22.4-4"
+IMAGE_TAG="antumi-web:0.22.4-6"
 DOCKER_DIR="${TRIM_APPDEST}/docker"
 # 容器唯一对外端口，固定值。与 manifest service_port、app/ui/config 的 port、
 # compose 的端口映射必须一致；不再由向导下发，避免「向导改了端口但 compose 没跟上」。
@@ -163,7 +163,7 @@ probe_tcp() {
 
 # apt 镜像源的主机名（允许传 scheme/路径，取主机段）
 apt_mirror() {
-    local m="${ANTUMI_APT_MIRROR:-deb.debian.org}"
+    local m="${ANTUMI_APT_MIRROR:-mirrors.aliyun.com}"
     m="${m#http://}"; m="${m#https://}"
     printf '%s\n' "${m%%/*}"
 }
@@ -191,10 +191,10 @@ check_build_prereqs() {
         log_fail "预检：apt 源 ${mirror} 不可达"
         problems=1
     fi
-    if probe_tcp registry-1.docker.io 443 6; then
-        log_msg "预检：基础镜像仓库 registry-1.docker.io 可达"
+    if probe_tcp public.ecr.aws 443 6; then
+        log_msg "预检：基础镜像仓库 public.ecr.aws 可达"
     else
-        log_warn "预检：registry-1.docker.io 不可达（若已配置 docker 镜像加速器可忽略）"
+        log_warn "预检：public.ecr.aws 不可达（需恢复 ECR 出网或导入离线镜像）"
     fi
     if [ "${problems}" -ne 0 ]; then
         log_warn "首次启动需要外网：要 pull 基础镜像并 apt 装约 262 个包（约 195MB 下载 / 664MB 落盘，慢源下 10-20 分钟）。可以：①设 ANTUMI_APT_MIRROR=mirrors.tencentyun.com 后重装；②用 build-image.sh export 出离线 tar 再 docker load 导入。"

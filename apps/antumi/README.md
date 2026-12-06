@@ -36,12 +36,12 @@ Antumi 本体是 Electron 桌面程序，没有官方 Web 前端，所以这个�
 2. **离线**：在能出网的机器上构建并导出，再把 tar 拷到 NAS 导入：
 
    ```bash
-   bash src/app/docker/build-image.sh export antumi-web-0.22.4-4.tar
+   bash src/app/docker/build-image.sh export antumi-web-0.22.4-6.tar
    # 拷到 NAS 后
-   docker load -i antumi-web-0.22.4-4.tar
+   docker load -i antumi-web-0.22.4-6.tar
    ```
 
-   镜像已在本地（tag `antumi-web:0.22.4-4`）时，安装与启动都不再需要外网。
+   镜像已在本地（tag `antumi-web:0.22.4-6`）时，安装与启动都不再需要外网。
 
 安装回调会做一次连通性预检（apt 源、registry），不通就把原因写进安装日志并提示上面两条出路 ——
 目的是让用户在**安装阶段**就看到"需要外网"，而不是装完点开一直转圈。
@@ -127,7 +127,7 @@ Antumi 本体是 Electron 桌面程序，没有官方 Web 前端，所以这个�
 3. **RFB 通道本身不设密码。** x11vnc 用 `-nopw`，因为 5901 只绑 127.0.0.1，容器外不可达；
    对外唯一的入口是 gate，认证在 gate 完成。这样避免"口令既在 gate 又在 VNC 里"的两套凭据。
 4. **Xvfb 没有独立 GPU。** 用 `--disable-gpu` 走软件渲染，滚动/动画会比本地桌面慢。
-5. **镜像是本地构建的**（compose 里 `build: .`，tag `antumi-web:0.22.4-4`）。仓库里没有预构建镜像，
+5. **镜像是本地构建的**（compose 里 `build: .`，tag `antumi-web:0.22.4-6`）。仓库里没有预构建镜像，
    也不从任何远程镜像仓库拉现成 tag —— 所以「拉不到镜像」不会成为失败原因，但「构建没出网」会。
    首次构建依赖外网或离线 tar，见上面「安装前置条件」。
 
@@ -170,3 +170,6 @@ x11vnc 端口可连、Electron 进程还在。只看到 101 不算通过。
 
 `build.sh` 会强制校验 compose 里的镜像 tag 与包版本一致 —— 否则改了 `gate.py` 但 tag 不变，
 安全修复不会生效。
+
+## 0.22.4-6 安装修订
+基础镜像改用 public.ecr.aws/docker/library/debian，保留原 amd64 digest；已通过 ECR 返回的 manifest 核实哈希。避开 Docker Hub 镜像站 HTML 401，安装仍依赖 ECR 与 apt 网络。继承 -5 的权限/健康检查/升级载荷回滚修复。当前为候选包，未完成 fnOS 真机安装与桌面交互验收，保留自动发布挂起。
