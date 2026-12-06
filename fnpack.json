@@ -1485,6 +1485,18 @@
               "size": 155241744
             }
           }
+        },
+        "0.22.4-6": {
+          "changelog": "安装链路修订：基础镜像改用 public.ecr.aws 官方 Debian 副本（固定同一 digest），规避 Docker Hub 拉取受限/限流导致的首次构建卡住；首次构建默认国内 apt 源（aliyun，可用 ANTUMI_APT_MIRROR 覆盖），镜像 tag 与包版本同步。离线校验通过；尚未在真实飞牛设备上完成安装/运行验证。x86 only。",
+          "updated_at": "2026-12-06T06:03:18Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/antumi-v0.22.4-6/antumi-0.22.4-6-x86.fpk",
+              "sha256": "d289fa9b1b0db575484aa60b0f0520e67997c6f402daf68fe9dd26676b8ba931",
+              "size": 155341702
+            }
+          }
         }
       }
     }
