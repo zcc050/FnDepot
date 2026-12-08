@@ -10,7 +10,7 @@ read -r VER PUBLISHED TAG <<<"$(app_version "$APP")"
 [ -n "${TAG:-}" ] || { echo "取不到 agenthub 版本" >&2; exit 1; }
 echo "agenthub ${VER} (${ARCH}) tag=${TAG}"
 TGZ="${CACHE}/agenthub-${VER}.tar.gz"
-download "https://github.com/zcc050/agenthub/archive/refs/tags/${TAG}.tar.gz" "$TGZ"
+download "https://github.com/zcc050/agenthub/releases/download/${TAG}/${ASSET}" "$TGZ"
 gzip -t "$TGZ" || { echo "不是有效 tar.gz" >&2; exit 1; }
 NODE_VER="${NODE_VER:-24.22.3}"
 if is_arm; then NSLUG="linux-arm64"; else NSLUG="linux-x64"; fi
@@ -42,4 +42,4 @@ rm -rf "${SRC}/app/server/npm/man" "${SRC}/app/server/npm/docs"
 PKG_VER="$(pkg_version "$APP" "$VER")"
 set_manifest "$SRC" version "$PKG_VER" platform "$ARCH"
 fnpack_build "$APP"
-publish "$APP" "$PKG_VER" "AgentHub ${VER}：PTY 终端、并行队列、文件浏览、命令审批、定时任务、用量统计、插件 UI。" "$PUBLISHED"
+publish "$APP" "$PKG_VER" "AgentHub ${VER}：一键安装 Harness、安全插件市场、移动端工作台、任务委派与协作。" "$PUBLISHED"

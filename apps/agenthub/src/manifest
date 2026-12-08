@@ -1,7 +1,7 @@
 appname               = agenthub
-version               = 0.2.0
+version               = 0.5.1
 display_name          = AgentHub
-desc                  = 自托管多 Harness 智能体工作台：npm CLI 后台多开、第三方 API、委派图、插件、手机 PWA
+desc                  = 自托管多 Harness 智能体工作台：一键安装、安全插件市场、移动 PWA、可视化协作
 platform              = x86
 source                = thirdparty
 maintainer            = zcc050
