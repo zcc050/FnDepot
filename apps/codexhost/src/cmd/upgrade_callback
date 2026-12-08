@@ -1,7 +1,0 @@
-#!/bin/bash
-# Runs after an upgrade; data stays in $HOME/.codexhost.
-source "$(dirname "$0")/common"
-chmod 755 "${BIN}" 2>/dev/null || true
-chmod 755 "${SERVER_DIR}/codexhost/runtime/node" 2>/dev/null || true
-install_log "升级完成"
-exit 0
