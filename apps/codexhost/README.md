@@ -1,0 +1,33 @@
+# CodexHost（飞牛 fnOS 打包）
+
+把 [BytePioneer-AI/codex-host](https://github.com/BytePioneer-AI/codex-host) 的官方 Linux 自包含归档
+打成飞牛应用中心可安装的 `.fpk`。运行形态是 **`codexhost web`（浏览器 Web 控制台）**，**自带 Node 运行时**，
+不依赖系统 Node，也不需要官方 ChatGPT 桌面程序。
+
+## 使用
+
+- 安装后在应用中心打开 **CodexHost** 图标即可（默认端口 `4630`，安装向导里可改）。
+- 桌面入口会自动带上本实例的访问令牌（`ui/config` 的 `url` 写成 `/?token=<token>`），
+  所以从飞牛桌面点进来是已登录状态，不会停在 401。
+- 数据目录：`/vol1/@apphome/codexhost`（`.codexhost/` 下的会话、账号、日志等）。
+  卸载时可选是否一并删除。
+
+## 能力与前提
+
+- 自带 Web 控制台可直接打开；但要真正驱动编码 Agent，需要设备上装好对应的 CLI
+  （官方 Codex 需要 `codex >= 0.161.0`；也可接 Claude Code、Antigravity、Grok、Pi 等），
+  或配置模型中转。没装 CLI 时 Web 仍可启动，只是对应 Agent 入口不可用。
+- 侧栏内置浏览器/截图等依赖 Playwright 的能力需要额外浏览器运行时，未打包浏览器时该类功能不可用。
+- 多机 Mesh / 远程 SSH 需要目标端配合，不作为本包默认能力。
+
+## 打包说明
+
+- 上游资产：`codexhost-<ver>-linux-x64.tar.gz`（GitHub Release，自带 `runtime/node`）。
+- `build.sh` 拉取该资产 → 解压到 `src/app/server/codexhost/` → `fnpack build` → 写 `dist/`。
+- 生命周期脚本：`cmd/main` 用 `codexhost web --host 127.0.0.1 --port $launcher_port` 启动，
+  `codexhost stop` 停止；启动后从 `$HOME/.codexhost/web/auth.json` 读取访问令牌回写桌面入口。
+
+## 许可
+
+上游为 **LGPL-3.0-only**。本仓库仅做 fnOS 原生打包，不修改上游业务代码；
+分发包含上游 `LICENSE`、`THIRD_PARTY_NOTICES.txt` 与 `licenses/`，版权归上游作者所有。

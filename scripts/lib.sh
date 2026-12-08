@@ -212,6 +212,7 @@ app_release_repo() {  # app_release_repo <app> -> owner/repo
         alma)        echo "yetone/alma-releases" ;;
         ds-bot)      echo "Fei-Craft/DS-Bot" ;;
         antumi)      echo "flyhero/antumi" ;;
+        codexhost)   echo "BytePioneer-AI/codex-host" ;;
         *) return 1 ;;
     esac
 }

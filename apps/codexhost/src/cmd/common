@@ -1,0 +1,67 @@
+#!/bin/bash
+# Shared helpers for the fpk lifecycle scripts.
+# fnOS exports: TRIM_APPDEST / TRIM_PKGVAR / TRIM_PKGHOME / TRIM_APPDIR / TRIM_TEMP_LOGFILE
+# Wizard fields are exported under their field name (e.g. $launcher_port).
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH}"
+
+APPNAME="codexhost"
+SERVER_DIR="${TRIM_APPDEST}/server"
+BIN="${SERVER_DIR}/codexhost/bin/codexhost"
+LOG_DIR="${TRIM_PKGVAR}/logs"
+LOG_FILE="${LOG_DIR}/${APPNAME}.log"
+UI_CONFIG="${TRIM_APPDEST}/ui/config"
+export HOME="${TRIM_PKGHOME}"
+export XDG_CONFIG_HOME="${TRIM_PKGHOME}/.config"
+export XDG_DATA_HOME="${TRIM_PKGHOME}/.local/share"
+export XDG_CACHE_HOME="${TRIM_PKGHOME}/.cache"
+PORT="${launcher_port:-4630}"
+
+mkdir -p "${LOG_DIR}" "${TRIM_PKGHOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}"
+
+log_msg() { echo "$(date '+%F %T') - $*" >>"${LOG_FILE}"; }
+install_log() { echo "$(date '+%F %T') $*" >&2; }
+
+# Running is decided by codexhost's own status (data dir is $HOME/.codexhost).
+codexhost_running() {
+    HOME="${TRIM_PKGHOME}" "${BIN}" status 2>/dev/null | grep -q 'Web: running'
+}
+
+port_listening() { ss -tln 2>/dev/null | grep -q ":${PORT} "; }
+
+# ui_config_set_url <url>: rewrite every desktop entry to the given url.
+ui_config_set_url() {
+    local cfg="$UI_CONFIG" target="$1"
+    [ -f "$cfg" ] || return 0
+    python3 - "$cfg" "$target" <<'PY'
+import json, sys
+p, target = sys.argv[1], sys.argv[2]
+with open(p, encoding="utf-8") as f:
+    data = json.load(f)
+for entry in (data.get(".url") or {}).values():
+    entry["url"] = target
+with open(p, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=4)
+    f.write("\n")
+PY
+}
+
+# The access token is stable across restarts (kept in auth.json). Point the desktop
+# entry at ?token=..., otherwise the iframe opens with no credential and gets 401.
+patch_ui_entry_token() {
+    local auth="${TRIM_PKGHOME}/.codexhost/web/auth.json" tok=""
+    if [ -f "$auth" ]; then
+        tok="$(python3 - "$auth" <<'PY'
+import json, sys
+try:
+    print(json.load(open(sys.argv[1], encoding="utf-8")).get("token", ""))
+except Exception:
+    print("")
+PY
+)"
+    fi
+    if [ -n "$tok" ]; then
+        ui_config_set_url "/?token=${tok}" && log_msg "desktop entry carries access token"
+    else
+        log_msg "no access token yet; desktop entry keeps plain path"
+    fi
+}

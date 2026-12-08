@@ -1,0 +1,48 @@
+#!/bin/bash
+# Service control. Exit 0 = ok, status exits 3 when stopped.
+source "$(dirname "$0")/common"
+
+start_app() {
+    if codexhost_running && port_listening; then return 0; fi
+    if port_listening; then log_msg "port ${PORT} is busy"; return 1; fi
+    mkdir -p "${TRIM_PKGHOME}" "${LOG_DIR}"
+    log_msg "start: codexhost web --host 127.0.0.1 --port ${PORT}"
+    echo "=== start $(date '+%F %T') port ${PORT} ===" >>"${LOG_FILE}"
+    # codexhost web detaches itself; the subshell keeps it from blocking if it stays foreground.
+    ( HOME="${TRIM_PKGHOME}" XDG_CONFIG_HOME="${XDG_CONFIG_HOME}" XDG_DATA_HOME="${XDG_DATA_HOME}" XDG_CACHE_HOME="${XDG_CACHE_HOME}" \
+        "${BIN}" web --host 127.0.0.1 --port "${PORT}" >>"${LOG_FILE}" 2>&1 </dev/null & ) || true
+    local i
+    for i in $(seq 1 90); do
+        port_listening && [ -f "${TRIM_PKGHOME}/.codexhost/web/auth.json" ] && break
+        sleep 1
+    done
+    if ! port_listening; then
+        log_msg "web did not listen on ${PORT}; see ${LOG_FILE}"
+        tail -20 "${LOG_FILE}" >&2 2>/dev/null || true
+        return 1
+    fi
+    patch_ui_entry_token
+    log_msg "started on ${PORT}"
+    return 0
+}
+
+stop_app() {
+    HOME="${TRIM_PKGHOME}" "${BIN}" stop >>"${LOG_FILE}" 2>&1 || true
+    local i
+    for i in $(seq 1 20); do port_listening || break; sleep 1; done
+    if port_listening; then
+        log_msg "stop: port ${PORT} still up, killing leftover processes"
+        pkill -f "${SERVER_DIR}/codexhost" 2>/dev/null || true
+        sleep 2
+    fi
+    log_msg "stopped"
+    return 0
+}
+
+case "$1" in
+    start)   start_app ;;
+    stop)    stop_app ;;
+    restart) stop_app; sleep 1; start_app ;;
+    status)  if codexhost_running && port_listening; then exit 0; else exit 3; fi ;;
+    *)       echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac
