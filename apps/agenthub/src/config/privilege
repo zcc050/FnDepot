@@ -1,5 +1,7 @@
 {
-    "defaults": { "run-as": "package" },
-    "username": "azqpmwke",
-    "groupname": "agenthub"
+  "defaults": {
+    "run-as": "package"
+  },
+  "username": "agenthub",
+  "groupname": "agenthub"
 }

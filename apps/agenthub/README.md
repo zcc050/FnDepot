@@ -1,33 +1,20 @@
-# AgentHub（飞牛 fnOS 打包）
+# AgentHub（fnOS 原生包）
 
-自托管多 Harness 智能体工作台：npm 安装的 CLI 后台多开、第三方 OpenAI 兼容 API、可视化委派图、插件索引、手机 PWA。
-上游 MIT：https://github.com/zcc050/agenthub
+自托管多 Harness 工作台，支持会话任务、第三方 API、委派图和 Git 工作树审阅。上游 [zcc050/agenthub](https://github.com/zcc050/agenthub)，MIT。本包基于 `v0.8.1` 构建，支持 x86，内置官方 Node 24.22.3 与 npm。
 
-## 安装后
+## 使用
 
-- 桌面图标进入，入口自动带访问令牌；默认端口 `4700`。
-- 数据在 `/vol1/@appdata/agenthub`（SQLite 会话、令牌）。
-- 自带 Node 24 与 npm，registry 指向 npmmirror；装 harness：`npm i -g @openai/codex` 等。
+- 默认 Web 端口 `4700`，安装与设置向导可修改。首次启动的访问令牌在 `$TRIM_PKGVAR/data/auth.key`，桌面入口可换取 HttpOnly Cookie。
+- 会话、CLI 和工作区保存在 `$TRIM_PKGVAR/data`，升级和卸载脚本保留该目录。
+- 工作树与变更审阅需要应用用户 PATH 中可运行的系统 Git，并需要仓库位于允许的工作区根。缺少 Git 时服务继续启动，工作树操作返回 `GIT_UNAVAILABLE`。
 
-## 功能
+## 构建与验证
 
-- 会话：多 harness、多 Provider、并行队列、SSE
-- 终端：PTY（script 分配 TTY）
-- 文件：会话工作目录内浏览/编辑
-- 审批：命令批准后执行
-- 定时：按分钟周期发指令
-- 统计：按 harness / 最近 14 天
-- 插件：URL 安装 + registry 索引 + UI 面板
+```bash
+bash apps/agenthub/build.sh --arch x86
+python3 -I scripts/verify_fpk.py apps/agenthub/dist/agenthub-0.8.1-x86.fpk
+bash scripts/smoke.sh agenthub 18197 apps/agenthub/dist/agenthub-0.8.1-x86.fpk
+bash apps/agenthub/test.sh apps/agenthub/dist/agenthub-0.8.1-x86.fpk
+```
 
-## 许可
-
-MIT。
-
-## 0.5.2 更新
-
-- 一屏四入口移动底栏（会话/任务/Agent 安装/插件市场）+ 桌面侧栏，主题化组件与空/错误态。
-- Agent 一键安装：固定白名单（Codex / Claude Code / Gemini CLI / Continue CLI），私有 npm prefix、SSE 进度、`--version` 校验、单飞与卸载。
-- 插件市场：24 条目录（harness / provider / tool / ui），来源/许可证/权限/风险可见，两阶段确认；OpenCode 因上游归属待复核保持 review-required。
-- 协作：任务 DAG、循环检测、优先级队列、父子状态聚合、`/api/tasks` 关系视图。
-- 安全：拒绝客户端覆盖包名/params/prefix/registry，legacy URL 安装默认 403，出站 URL 防内网与元数据，审批命令脱敏。
-- 测试：119 个单元/契约断言 + 20 项 HTTP 端到端全通过。
+构建产物与校验信息保存在 `dist/`。打包使用官方 Node 归档及其 SHA-256 清单，运行时许可随包保留。飞牛实机安装、FN Connect 和 Lucky 反代待验证。

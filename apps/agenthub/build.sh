@@ -1,46 +1,116 @@
 #!/bin/bash
-# 打包 AgentHub：上游源码 + 自带 Node 运行时 + npm（harness 安装需要）
-# 用法: bash apps/agenthub/build.sh [--arch x86|arm]
+# Prepare a local FPK only: never call publish() or update the source index.
 . "$(cd "$(dirname "$0")/../.." && pwd)/scripts/lib.sh"
 parse_arch "$@"
+[ "$ARCH" = x86 ] || { printf 'AgentHub 当前仅验证 x86\n' >&2; exit 2; }
+[ "$FNPACK_VERSION" = 1.2.3 ] || { printf '本包固定使用 fnpack 1.2.3\n' >&2; exit 2; }
+FB="$(fnpack_bin)"
+[ -x "$FB" ] || exit 1
+
 APP=agenthub
-SRC="${ROOT}/apps/${APP}/src"
-CACHE="$(cache_dir ${APP})"
-read -r VER PUBLISHED TAG <<<"$(app_version "$APP")"
-[ -n "${TAG:-}" ] || { echo "取不到 agenthub 版本" >&2; exit 1; }
-echo "agenthub ${VER} (${ARCH}) tag=${TAG}"
-ASSET="agenthub-${VER}.tar.gz"
-TGZ="${CACHE}/${ASSET}"
-download "https://github.com/zcc050/agenthub/archive/refs/tags/${TAG}.tar.gz" "$TGZ"
-gzip -t "$TGZ" || { echo "不是有效 tar.gz" >&2; exit 1; }
-NODE_VER="${NODE_VER:-24.22.3}"
-if is_arm; then NSLUG="linux-arm64"; else NSLUG="linux-x64"; fi
-NTGZ="${CACHE}/node-v${NODE_VER}-${NSLUG}.tar.xz"
-if [ ! -s "$NTGZ" ]; then
-  curl -fsSL --retry 3 --connect-timeout 30 -m 600 \
-    "https://registry.npmmirror.com/-/binary/node/v${NODE_VER}/node-v${NODE_VER}-${NSLUG}.tar.xz" -o "${NTGZ}.tmp" && mv -f "${NTGZ}.tmp" "$NTGZ"
-fi
-[ -s "$NTGZ" ] || { echo "Node 下载失败" >&2; exit 1; }
-NPM_VER="${NPM_VER:-12.2.3}"
-NPMTGZ="${CACHE}/npm-${NPM_VER}.tgz"
-if [ ! -s "$NPMTGZ" ]; then
-  curl -fsSL --retry 3 --connect-timeout 30 -m 300 "https://registry.npmmirror.com/npm/-/npm-${NPM_VER}.tgz" -o "${NPMTGZ}.tmp" && mv -f "${NPMTGZ}.tmp" "$NPMTGZ"
-fi
-[ -s "$NPMTGZ" ] || { echo "npm 下载失败" >&2; exit 1; }
-rm -rf "${SRC}/app/server/agenthub" "${SRC}/app/server/node-bin" "${SRC}/app/server/npm"
-mkdir -p "${SRC}/app/server"
-tar -xzf "$TGZ" -C "${SRC}/app/server"
-TOP="$(tar -tzf "$TGZ" | sed -n "1p" | cut -d/ -f1)"
-mv "${SRC}/app/server/${TOP}" "${SRC}/app/server/agenthub"
-TMPN="${CACHE}/node-extract-${NODE_VER}-${NSLUG}"
-rm -rf "$TMPN"; mkdir -p "$TMPN"
-tar -xJf "$NTGZ" -C "$TMPN"
-mv "$TMPN"/node-v*/bin/node "${SRC}/app/server/node-bin"
-rm -rf "$TMPN"
-mkdir -p "${SRC}/app/server/npm"
-tar -xzf "$NPMTGZ" -C "${SRC}/app/server/npm" --strip-components=1
-rm -rf "${SRC}/app/server/npm/man" "${SRC}/app/server/npm/docs"
+VER="${AGENTHUB_VERSION:-0.8.1}"
+[[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf '无效的上游版本\n' >&2; exit 2; }
 PKG_VER="$(pkg_version "$APP" "$VER")"
+NODE_VERSION=24.22.3
+SRC="${ROOT}/apps/${APP}/src"
+DIST="${ROOT}/apps/${APP}/dist"
+CACHE="$(cache_dir "$APP")"
+mkdir -p "$CACHE" "$DIST"
+WORK="$(mktemp -d "${CACHE}/build.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+mkdir -p "$WORK/node" "$WORK/upstream" "$WORK/download"
+
+# Official Node archive, verified even when reusing the existing cache.
+NODE_ARCHIVE="node-v${NODE_VERSION}-linux-x64.tar.xz"
+NODE_URL="https://nodejs.org/dist/v${NODE_VERSION}"
+if [ ! -s "${CACHE}/${NODE_ARCHIVE}" ]; then
+    curl -fSL --retry 2 --connect-timeout 20 --max-time 300 \
+        "${NODE_URL}/${NODE_ARCHIVE}" -o "$WORK/download/$NODE_ARCHIVE"
+    mv "$WORK/download/$NODE_ARCHIVE" "${CACHE}/${NODE_ARCHIVE}"
+fi
+NODE_SUMS="${CACHE}/node-v${NODE_VERSION}-SHASUMS256.txt"
+if [ ! -s "$NODE_SUMS" ]; then
+    curl -fsSL --retry 2 --retry-all-errors --connect-timeout 20 --max-time 120 \
+        "${NODE_URL}/SHASUMS256.txt" -o "$WORK/download/SHASUMS256.txt"
+    mv "$WORK/download/SHASUMS256.txt" "$NODE_SUMS"
+fi
+python3 -I - "${CACHE}/${NODE_ARCHIVE}" "$NODE_SUMS" "$WORK/node" <<'PY'
+import hashlib, pathlib, sys, tarfile
+archive, sums, target = map(pathlib.Path, sys.argv[1:])
+expected = {name.lstrip('*'): sha for sha, name in (line.split() for line in sums.read_text().splitlines())}
+if hashlib.sha256(archive.read_bytes()).hexdigest() != expected[archive.name]:
+    raise SystemExit('Node SHA256 mismatch; remove the cached archive and retry')
+with tarfile.open(archive) as t:
+    t.extractall(target, filter='data')
+PY
+
+UPSTREAM_URL="https://codeload.github.com/zcc050/agenthub/tar.gz/refs/tags/v${VER}"
+if [ -n "${AGENTHUB_SOURCE:-}" ]; then
+    UPSTREAM="$(realpath "$AGENTHUB_SOURCE")"
+    SOURCE_NOTE="local: ${UPSTREAM}; commit=$(git -C "$UPSTREAM" rev-parse HEAD)"
+    [ -z "$(git -C "$UPSTREAM" status --porcelain -- server.mjs server public plugins package.json registry.json LICENSE README.md)" ] \
+        || { printf '本地运行时源码有未提交改动，拒绝混入构建\n' >&2; exit 1; }
+else
+    ARCHIVE="${CACHE}/agenthub-${VER}.tar.gz"
+    if [ ! -s "$ARCHIVE" ]; then
+        curl -fSL --retry 2 --connect-timeout 20 --max-time 120 "$UPSTREAM_URL" \
+            -o "$WORK/download/upstream.tar.gz" || {
+                printf '上游下载失败；可显式设置 AGENTHUB_SOURCE=/path/to/clean/clone 重试\n' >&2; exit 1;
+            }
+        mv "$WORK/download/upstream.tar.gz" "$ARCHIVE"
+    fi
+    python3 -I - "$ARCHIVE" "$WORK/upstream" <<'PY'
+import sys, tarfile
+with tarfile.open(sys.argv[1]) as t:
+    t.extractall(sys.argv[2], filter='data')
+PY
+    UPSTREAM="$WORK/upstream/agenthub-${VER}"
+    SOURCE_NOTE="${UPSTREAM_URL}; sha256=$(sha256sum "$ARCHIVE" | cut -d ' ' -f1)"
+fi
+python3 -I - "$UPSTREAM/package.json" "$VER" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1]))
+if p['name'] != 'agenthub' or p['version'] != sys.argv[2]:
+    raise SystemExit('AgentHub source version mismatch')
+if p.get('dependencies'):
+    raise SystemExit('New runtime dependencies require a packaging review')
+PY
+
+S="${SRC}/app/server"
+rm -rf "$S"
+mkdir -p "$S/bin" "$S/lib/node_modules" "$S/licenses" "$S/agenthub"
+NODE_DIST="$WORK/node/node-v${NODE_VERSION}-linux-x64"
+cp "$NODE_DIST/bin/node" "$S/bin/node"
+cp -a "$NODE_DIST/lib/node_modules/npm" "$S/lib/node_modules/npm"
+ln -s ../lib/node_modules/npm/bin/npm-cli.js "$S/bin/npm"
+ln -s ../lib/node_modules/npm/bin/npx-cli.js "$S/bin/npx"
+cp "$NODE_DIST/LICENSE" "$S/licenses/Node-LICENSE"
+for entry in server.mjs server public plugins package.json registry.json LICENSE README.md; do
+    cp -a "$UPSTREAM/$entry" "$S/agenthub/"
+done
+printf 'AgentHub %s\nNode %s (official linux-x64; npm included)\nSource: %s\n' \
+    "$VER" "$NODE_VERSION" "$SOURCE_NOTE" > "$S/BUILD-INFO.txt"
+chmod 755 "$S/bin/node" "${SRC}"/cmd/*
+"$S/bin/node" --input-type=module -e 'import { DatabaseSync } from "node:sqlite"; new DatabaseSync(":memory:").close()'
 set_manifest "$SRC" version "$PKG_VER" platform "$ARCH"
-fnpack_build "$APP"
-publish "$APP" "$PKG_VER" "AgentHub ${VER}：一键安装 Harness、安全插件市场、移动端工作台、任务委派与协作。" "$PUBLISHED"
+# Use the pinned binary directly: fnpack_build may fall back to system 1.3.3.
+rm -f "${SRC}/${APP}.fpk"
+(cd "$SRC" && "$FB" build -d .)
+[ -f "${SRC}/${APP}.fpk" ] || { printf 'fnpack 没有产出 agenthub.fpk\n' >&2; exit 1; }
+FILE="${APP}-${PKG_VER}-${ARCH}.fpk"
+mv "${SRC}/${APP}.fpk" "${DIST}/${FILE}"
+python3 -I - "$DIST" "$FILE" "$PKG_VER" "$SOURCE_NOTE" <<'PY'
+import datetime, hashlib, json, pathlib, sys
+dist, name, version, source = sys.argv[1:]
+p = pathlib.Path(dist) / name
+meta = dict(version=version, arch='x86', file=name, size=p.stat().st_size,
+            sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
+            updated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            os_min_version='1.0.0',
+            changelog=f'AgentHub {version}，内置官方 Node 24.22.3 与 npm；默认 0.0.0.0:4700，令牌保存在 data/auth.key。',
+            source=source, node_version='24.22.3',
+            requires_system_git=(pathlib.Path(dist).parent / 'src/app/server/agenthub/server/worktrees.mjs').exists())
+(pathlib.Path(dist) / 'x86.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2) + '\n')
+print(json.dumps(meta, ensure_ascii=False, indent=2))
+PY
+printf '仅完成本地构建；没有发布 Release 或改写 fnpack.json。\n'

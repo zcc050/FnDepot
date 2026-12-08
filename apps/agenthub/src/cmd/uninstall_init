@@ -1,4 +1,3 @@
 #!/bin/bash
 source "$(dirname "$0")/common"
 stop_app
-exit 0

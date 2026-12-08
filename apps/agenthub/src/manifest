@@ -1,13 +1,13 @@
 appname               = agenthub
-version               = 0.5.1-1
 display_name          = AgentHub
-desc                  = 自托管多 Agent 工作台：一键安装主流 Agent、可审核插件市场、任务委派协作图、移动优先 PWA
-platform              = x86
-source                = thirdparty
+desc                  = 自托管多 Harness 智能体工作台，支持第三方 API、移动 Web、委派与插件
 maintainer            = zcc050
 maintainer_url        = https://github.com/zcc050/agenthub
 distributor           = zcc050
 distributor_url       = https://github.com/zcc050/FnDepot
+version               = 0.8.1
+platform              = x86
+source                = thirdparty
 os_min_version        = 1.0.0
 desktop_uidir         = ui
 desktop_applaunchname = agenthub.Application

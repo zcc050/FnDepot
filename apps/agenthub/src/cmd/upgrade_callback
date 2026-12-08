@@ -1,5 +1,4 @@
 #!/bin/bash
 source "$(dirname "$0")/common"
-chmod 755 "${NODE_BIN}" 2>/dev/null || true
-install_log "升级完成"
-exit 0
+chmod 755 "${SERVER_DIR}/bin/node"
+printf '升级完成；保留数据目录 %s\n' "$DATA_DIR" >&2
