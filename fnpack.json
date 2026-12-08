@@ -1178,6 +1178,18 @@
               "size": 108655677
             }
           }
+        },
+        "0.8.1": {
+          "changelog": "AgentHub 0.8.1，内置官方 Node 24.22.3 与 npm；默认 0.0.0.0:4700，令牌保存在 data/auth.key。",
+          "updated_at": "2026-12-08T18:25:55.085290+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.8.1/agenthub-0.8.1-x86.fpk",
+              "sha256": "33c55506e93798fd57113fe9e0a3c5b8e5bf54662fb2a3667b8d734aaa4b9a34",
+              "size": 49215468
+            }
+          }
         }
       }
     }
