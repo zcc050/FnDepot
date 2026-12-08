@@ -22,3 +22,12 @@
 ## 许可
 
 MIT。
+
+## 0.5.2 更新
+
+- 一屏四入口移动底栏（会话/任务/Agent 安装/插件市场）+ 桌面侧栏，主题化组件与空/错误态。
+- Agent 一键安装：固定白名单（Codex / Claude Code / Gemini CLI / Continue CLI），私有 npm prefix、SSE 进度、`--version` 校验、单飞与卸载。
+- 插件市场：24 条目录（harness / provider / tool / ui），来源/许可证/权限/风险可见，两阶段确认；OpenCode 因上游归属待复核保持 review-required。
+- 协作：任务 DAG、循环检测、优先级队列、父子状态聚合、`/api/tasks` 关系视图。
+- 安全：拒绝客户端覆盖包名/params/prefix/registry，legacy URL 安装默认 403，出站 URL 防内网与元数据，审批命令脱敏。
+- 测试：119 个单元/契约断言 + 20 项 HTTP 端到端全通过。
