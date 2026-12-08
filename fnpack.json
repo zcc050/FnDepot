@@ -1084,7 +1084,7 @@
     },
     "agenthub": {
       "display_name": "AgentHub",
-      "desc": "自托管多 Harness 智能体工作台：npm CLI 后台多开、第三方 API、委派图、插件、手机 PWA",
+      "desc": "自托管多 Harness 智能体工作台：一键安装、安全插件市场、移动 PWA、可视化协作",
       "platform": [
         "x86"
       ],
@@ -1152,6 +1152,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.4.0/agenthub-0.4.0-x86.fpk",
               "sha256": "c07c6edd980b80a52f20e35a681ab992954a610e097b47fd8a00676a07fb2cbb",
               "size": 108561796
+            }
+          }
+        },
+        "0.5.1-1": {
+          "changelog": "AgentHub 0.5.1：一键安装 Harness、安全插件市场、移动端工作台、任务委派与协作。",
+          "updated_at": "2026-12-08T08:10:18Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.5.1-1/agenthub-0.5.1-1-x86.fpk",
+              "sha256": "c6031ba0ceff4b7c86dc75ed1f571a6e8d09b8f3d1e971464d1d39178959d59d",
+              "size": 108613087
             }
           }
         }
