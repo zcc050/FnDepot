@@ -1084,7 +1084,7 @@
     },
     "agenthub": {
       "display_name": "AgentHub",
-      "desc": "自托管多 Harness 智能体工作台：一键安装、安全插件市场、移动 PWA、可视化协作",
+      "desc": "自托管多 Agent 工作台：一键安装主流 Agent、可审核插件市场、任务委派协作图、移动优先 PWA",
       "platform": [
         "x86"
       ],
