@@ -11,7 +11,7 @@
    https://raw.githubusercontent.com/zcc050/FnDepot/main/fnpack.json
    ```
 
-3. 刷新后在应用列表里搜索 `magpie`、`Ekko Studio`、`T3 Code`、`Alma`、`DS Bot` 或 `Varin` 安装。维护流程见 [维护手册](docs/MAINTAINING.md)。
+3. 刷新后在应用列表里搜索 `magpie`、`Ekko Studio`、`T3 Code`、`Alma`、`DS Bot`、`CodexHost` 或 `Varin` 安装。维护流程见 [维护手册](docs/MAINTAINING.md)。
 
 ## 应用
 
@@ -22,6 +22,7 @@
 | `t3code` | [pingdotgg/t3code](https://github.com/pingdotgg/t3code) | 0.1.13-6 | 3773 | 编码 Agent Web 界面；修复飞牛桌面 iframe 阻断 |
 | `alma` | [yetone/alma-releases](https://github.com/yetone/alma-releases) | 0.4.1624-2 | 23001 | Alma headless，支持浏览器与手机 App |
 | `ds-bot` | [Fei-Craft/DS-Bot](https://github.com/Fei-Craft/DS-Bot) | 0.4.7 | 13080 | 长期 Bot 会话、协作与工具调用 |
+| `codexhost` | [BytePioneer-AI/codex-host](https://github.com/BytePioneer-AI/codex-host) | 0.38.0 | 4630 | Codex 级多 Agent 编码工作台；Web 形态，自带 Node 运行时 |
 
 仅提供 `x86` 包（构建机为 x86_64 飞牛 NAS）。安装包托管在本仓库的 GitHub Releases。
 
