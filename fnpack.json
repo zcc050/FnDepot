@@ -1142,6 +1142,18 @@
               "size": 108536394
             }
           }
+        },
+        "0.4.0": {
+          "changelog": "AgentHub 0.4.0：PTY 终端、并行队列、文件浏览、命令审批、定时任务、用量统计、插件 UI。",
+          "updated_at": "2026-12-08T06:44:04Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.4.0/agenthub-0.4.0-x86.fpk",
+              "sha256": "c07c6edd980b80a52f20e35a681ab992954a610e097b47fd8a00676a07fb2cbb",
+              "size": 108561796
+            }
+          }
         }
       }
     }
