@@ -1,0 +1,4 @@
+#!/bin/bash
+source "$(dirname "$0")/common"
+if port_listening; then echo "端口 ${PORT} 已被占用" >"${TRIM_TEMP_LOGFILE}"; exit 1; fi
+echo "端口检测通过" >"${TRIM_TEMP_LOGFILE}"; exit 0

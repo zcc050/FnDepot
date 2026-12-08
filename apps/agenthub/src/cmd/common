@@ -1,0 +1,48 @@
+#!/bin/bash
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH}"
+APPNAME="agenthub"
+SERVER_DIR="${TRIM_APPDEST}/server"
+APP_DIR="${SERVER_DIR}/agenthub"
+NODE_BIN="${SERVER_DIR}/node-bin"
+NPM_DIR="${SERVER_DIR}/npm"
+NPM_CLI="${NPM_DIR}/bin/npm-cli.js"
+NPM_CLI_NPX="${NPM_DIR}/bin/npx-cli.js"
+LOG_DIR="${TRIM_PKGVAR}/logs"
+LOG_FILE="${LOG_DIR}/${APPNAME}.log"
+UI_CONFIG="${TRIM_APPDEST}/ui/config"
+export HOME="${TRIM_PKGHOME}"
+export AGENTHUB_DATA="${TRIM_PKGVAR}/data"
+export AGENTHUB_CONCURRENCY="${AGENTHUB_CONCURRENCY:-2}"
+export XDG_CONFIG_HOME="${TRIM_PKGHOME}/.config"
+export XDG_CACHE_HOME="${TRIM_PKGHOME}/.cache"
+PORT="${launcher_port:-4700}"
+export npm_config_registry="https://registry.npmmirror.com"
+export npm_config_cache="${TRIM_PKGVAR}/npm-cache"
+export npm_config_prefix="${TRIM_PKGVAR}/npm-global"
+export npm_config_fund="false"
+export npm_config_audit="false"
+NPM_BIN_DIR="${TRIM_PKGVAR}/npm-bin"
+mkdir -p "${LOG_DIR}" "${AGENTHUB_DATA}" "${TRIM_PKGHOME}" "${XDG_CONFIG_HOME}" "${XDG_CACHE_HOME}" "${NPM_BIN_DIR}" "${npm_config_cache}" "${npm_config_prefix}/bin"
+if [ -x "${NODE_BIN}" ] && [ -f "${NPM_CLI}" ]; then
+    printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "${NODE_BIN}" "${NPM_CLI}" >"${NPM_BIN_DIR}/npm"
+    printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "${NODE_BIN}" "${NPM_CLI_NPX}" >"${NPM_BIN_DIR}/npx"
+    chmod 755 "${NPM_BIN_DIR}/npm" "${NPM_BIN_DIR}/npx"
+fi
+export PATH="${NPM_BIN_DIR}:${npm_config_prefix}/bin:${PATH}"
+NPMRC="${TRIM_PKGHOME}/.npmrc"
+if [ ! -f "$NPMRC" ]; then printf 'registry=https://registry.npmmirror.com\nfund=false\naudit=false\n' >"$NPMRC"; fi
+log_msg() { echo "$(date '+%F %T') - $*" >>"${LOG_FILE}"; }
+install_log() { echo "$(date '+%F %T') $*" >&2; }
+port_listening() { ss -tln 2>/dev/null | grep -q ":${PORT} "; }
+ui_config_set_url() {
+    local cfg="$UI_CONFIG" target="$1"
+    [ -f "$cfg" ] || return 0
+    python3 - "$cfg" "$target" <<'PY'
+import json, sys
+p, target = sys.argv[1], sys.argv[2]
+with open(p, encoding="utf-8") as f: data = json.load(f)
+for e in (data.get(".url") or {}).values(): e["url"] = target
+with open(p, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=4); f.write("\n")
+PY
+}

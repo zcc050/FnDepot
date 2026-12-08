@@ -1,0 +1,11 @@
+[
+  {
+    "stepTitle": "AgentHub 安装配置",
+    "items": [
+      { "type": "tips", "helpText": "Web 端口，安装后可在应用设置里改。" },
+      { "type": "text", "field": "launcher_port", "label": "Web 端口", "initValue": "4700",
+        "rules": [ { "required": true, "message": "请输入端口号" }, { "pattern": "^[0-9]+$", "message": "端口无效" } ] },
+      { "type": "tips", "helpText": "自带 Node 24 与 npm（registry 指到 npmmirror），会话数据在 /vol1/@appdata/agenthub。装好后从飞牛桌面图标直接进入，入口自动带访问令牌。" }
+    ]
+  }
+]

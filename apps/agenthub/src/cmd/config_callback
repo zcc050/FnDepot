@@ -1,0 +1,4 @@
+#!/bin/bash
+source "$(dirname "$0")/common"
+if "$(dirname "$0")/main" restart; then echo "配置已更新" >"${TRIM_TEMP_LOGFILE}"; exit 0; fi
+echo "配置已保存，但重启失败" >"${TRIM_TEMP_LOGFILE}"; exit 1

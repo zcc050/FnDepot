@@ -11,7 +11,7 @@
    https://raw.githubusercontent.com/zcc050/FnDepot/main/fnpack.json
    ```
 
-3. 刷新后在应用列表里搜索 `magpie`、`Alma` 或 `DS Bot` 安装。维护流程见 [维护手册](docs/MAINTAINING.md)。
+3. 刷新后在应用列表里搜索 `magpie`、`Alma`、`DS Bot` 或 `AgentHub` 安装。维护流程见 [维护手册](docs/MAINTAINING.md)。
 
 ## 应用
 
@@ -20,6 +20,7 @@
 | `magpie` | [yetone/magpie](https://github.com/yetone/magpie) | 0.1.5689-3 | 3430 | 给 Claude Code / Codex 等 Agent 统一换模型、走本地网关 |
 | `alma` | [yetone/alma-releases](https://github.com/yetone/alma-releases) | 0.4.1624-2 | 23001 | Alma headless，支持浏览器与手机 App |
 | `ds-bot` | [Fei-Craft/DS-Bot](https://github.com/Fei-Craft/DS-Bot) | 0.4.7 | 13080 | 长期 Bot 会话、协作与工具调用 |
+| `agenthub` | [zcc050/agenthub](https://github.com/zcc050/agenthub) | 0.2.0 | 4700 | 多 Harness 智能体工作台：npm CLI 后台多开、第三方 API、委派图、插件、手机 PWA |
 
 仅提供 `x86` 包（构建机为 x86_64 飞牛 NAS）。安装包托管在本仓库的 GitHub Releases。
 

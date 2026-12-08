@@ -1,0 +1,6 @@
+#!/bin/bash
+source "$(dirname "$0")/common"
+chmod 755 "${NODE_BIN}" 2>/dev/null || true
+chmod 755 "${NPM_BIN_DIR}/npm" "${NPM_BIN_DIR}/npx" 2>/dev/null || true
+install_log "安装完成: ${TRIM_APPDEST}"
+echo "安装完成" >"${TRIM_TEMP_LOGFILE}"; exit 0

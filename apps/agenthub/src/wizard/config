@@ -1,0 +1,10 @@
+[
+  {
+    "stepTitle": "AgentHub 配置",
+    "items": [
+      { "type": "tips", "helpText": "修改端口会重启应用。" },
+      { "type": "text", "field": "launcher_port", "label": "Web 端口", "initValue": "4700",
+        "rules": [ { "required": true, "message": "请输入端口号" }, { "pattern": "^[0-9]+$", "message": "端口无效" } ] }
+    ]
+  }
+]
