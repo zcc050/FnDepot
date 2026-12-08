@@ -622,66 +622,6 @@
               "size": 44772407
             }
           }
-        },
-        "0.1.5807-3": {
-          "changelog": "跟进上游 0.1.5807：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5807",
-          "updated_at": "2026-12-06T06:07:18Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5807-3/magpie-0.1.5807-3-x86.fpk",
-              "sha256": "ce5d4abb12921fb410cd04a7cbcb0414eec473293293888e6354f7a8ff4b4d51",
-              "size": 45065236
-            }
-          }
-        },
-        "0.1.5834-3": {
-          "changelog": "跟进上游 0.1.5834：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5834",
-          "updated_at": "2026-12-06T12:00:03Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5834-3/magpie-0.1.5834-3-x86.fpk",
-              "sha256": "e6abbcdfa6f6ca2d45f788d8b94e49c62ff2925461dddc3d166fdca6072dd214",
-              "size": 45134532
-            }
-          }
-        },
-        "0.1.5860-3": {
-          "changelog": "跟进上游 0.1.5860：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5860",
-          "updated_at": "2026-12-06T20:29:10Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5860-3/magpie-0.1.5860-3-x86.fpk",
-              "sha256": "3e2f7e63cfbd678b625e4ac4f2cbdb058562e659dbef20fbc7e587396589731c",
-              "size": 45188049
-            }
-          }
-        },
-        "0.1.5874-3": {
-          "changelog": "跟进上游 0.1.5874：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5874",
-          "updated_at": "2026-12-07T05:57:21Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5874-3/magpie-0.1.5874-3-x86.fpk",
-              "sha256": "1becf7fa4dec588304729eb4ee97f87bdbe1c214be8e9691dc51af1d632221b3",
-              "size": 45221026
-            }
-          }
-        },
-        "0.1.5899-3": {
-          "changelog": "跟进上游 0.1.5899：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5899",
-          "updated_at": "2026-12-07T11:31:17Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5899-3/magpie-0.1.5899-3-x86.fpk",
-              "sha256": "d25335d9c42d64d46c7e88ca641e847f6918074c737e0e2cd2b2470ec3a1acf3",
-              "size": 45324232
-            }
-          }
         }
       }
     },
@@ -827,18 +767,6 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/t3code-v0.1.13-6/t3code-0.1.13-6-x86.fpk",
               "sha256": "b536d6115369ebe513c5e85671f9fc8a13440b75d5e575b61a198260f3f7ddf9",
               "size": 186939166
-            }
-          }
-        },
-        "0.1.14-6": {
-          "changelog": "跟进上游 0.1.14：编码 Agent 控制面、配对与远程访问改进，详见 https://github.com/pingdotgg/t3code/releases/tag/v0.1.14",
-          "updated_at": "2026-12-05T20:33:28Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/t3code-v0.1.14-6/t3code-0.1.14-6-x86.fpk",
-              "sha256": "724310b67996b473621f1c78330ff8aaf0c1028fd909197069781341396a7775",
-              "size": 180365636
             }
           }
         }
@@ -1178,66 +1106,6 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1659-2/alma-0.4.1659-2-x86.fpk",
               "sha256": "dbb9865f0c3887e54566ec6010454f5301400446b84b74ae18c1424fab6db39f",
               "size": 300044485
-            }
-          }
-        },
-        "0.4.1693-2": {
-          "changelog": "跟进上游 0.4.1693：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
-          "updated_at": "2026-12-06T05:50:04Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1693-2/alma-0.4.1693-2-x86.fpk",
-              "sha256": "8c67897b3839d7c29b1e545a5050fa6a804a1d74ae0fe95f6ada64838e3d6087",
-              "size": 299805629
-            }
-          }
-        },
-        "0.4.1704-2": {
-          "changelog": "跟进上游 0.4.1704：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
-          "updated_at": "2026-12-06T11:24:16Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1704-2/alma-0.4.1704-2-x86.fpk",
-              "sha256": "d6bc71aed4f281c3a8cbc2a846191f9f538db94ebcd9317615dbc1d63a582c51",
-              "size": 299832671
-            }
-          }
-        },
-        "0.4.1749-2": {
-          "changelog": "跟进上游 0.4.1749：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
-          "updated_at": "2026-12-06T23:39:13Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1749-2/alma-0.4.1749-2-x86.fpk",
-              "sha256": "6e29fd116f7000fcce0dcc671b7c4eb5805161ee68e486530fa4c061fe3dc2ba",
-              "size": 299261961
-            }
-          }
-        },
-        "0.4.1775-2": {
-          "changelog": "跟进上游 0.4.1775：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
-          "updated_at": "2026-12-07T05:50:49Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1775-2/alma-0.4.1775-2-x86.fpk",
-              "sha256": "ebc2c64d02657f701e5eafe50987bea40e8d2f08a1622283a46c819cf234df74",
-              "size": 299324019
-            }
-          }
-        },
-        "0.4.1818-2": {
-          "changelog": "跟进上游 0.4.1818：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
-          "updated_at": "2026-12-07T11:56:17Z",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1818-2/alma-0.4.1818-2-x86.fpk",
-              "sha256": "f1b3f55bd2d0b72dcb6f0b48660d982c028f04968e2abb5d076c9a496a8ad83c",
-              "size": 299566293
             }
           }
         }
@@ -1601,7 +1469,7 @@
       "maintainer_url": "https://github.com/flyhero/antumi",
       "distributor": "zcc050",
       "distributor_url": "https://github.com/zcc050/FnDepot",
-      "run_as": "package",
+      "run_as": "root",
       "install_type": "root",
       "is_docker": true,
       "service_port": "6778",
@@ -1617,16 +1485,43 @@
               "size": 155241744
             }
           }
-        },
-        "0.22.4-6": {
-          "changelog": "安装链路修订：基础镜像改用 public.ecr.aws 官方 Debian 副本（固定同一 digest），规避 Docker Hub 拉取受限/限流导致的首次构建卡住；首次构建默认国内 apt 源（aliyun，可用 ANTUMI_APT_MIRROR 覆盖），镜像 tag 与包版本同步。离线校验通过；尚未在真实飞牛设备上完成安装/运行验证。x86 only。",
-          "updated_at": "2026-12-06T06:03:18Z",
+        }
+      }
+    },
+    "codexhost": {
+      "display_name": "CodexHost",
+      "desc": "Codex 级多 Agent 编码工作台：跨 Harness 委派、多 Agent 群聊与 Web 控制台，支持桌面/网页/手机访问",
+      "platform": [
+        "x86"
+      ],
+      "categories": [
+        "AI赋能",
+        "编程开发"
+      ],
+      "icon_url": "./apps/codexhost/ICON.PNG",
+      "preview_urls": [
+        "./apps/codexhost/Preview/1.png"
+      ],
+      "readme_url": "./apps/codexhost/README.md",
+      "bug_report_url": "https://github.com/zcc050/FnDepot/issues",
+      "maintainer": "BytePioneer-AI",
+      "maintainer_url": "https://github.com/BytePioneer-AI/codex-host",
+      "distributor": "zcc050",
+      "distributor_url": "https://github.com/zcc050/FnDepot",
+      "run_as": "package",
+      "install_type": "root",
+      "is_docker": false,
+      "service_port": "4630",
+      "releases": {
+        "0.38.0": {
+          "changelog": "首发 CodexHost 0.38.0：Codex 级多 Agent 编码工作台，Web 形态自带 Node 运行时。详见 https://github.com/BytePioneer-AI/codex-host/releases/tag/v0.38.0",
+          "updated_at": "2026-12-07T17:04:49Z",
           "os_min_version": "1.0.0",
           "packages": {
             "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/antumi-v0.22.4-6/antumi-0.22.4-6-x86.fpk",
-              "sha256": "d289fa9b1b0db575484aa60b0f0520e67997c6f402daf68fe9dd26676b8ba931",
-              "size": 155341702
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/codexhost-v0.38.0/codexhost-0.38.0-x86.fpk",
+              "sha256": "6c0b745004f0163df6743c748ac62d36eba1bd40282ec0b86e55114d7e83529b",
+              "size": 75370535
             }
           }
         }
