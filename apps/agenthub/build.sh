@@ -9,8 +9,9 @@ CACHE="$(cache_dir ${APP})"
 read -r VER PUBLISHED TAG <<<"$(app_version "$APP")"
 [ -n "${TAG:-}" ] || { echo "取不到 agenthub 版本" >&2; exit 1; }
 echo "agenthub ${VER} (${ARCH}) tag=${TAG}"
-TGZ="${CACHE}/agenthub-${VER}.tar.gz"
-download "https://github.com/zcc050/agenthub/releases/download/${TAG}/${ASSET}" "$TGZ"
+ASSET="agenthub-${VER}.tar.gz"
+TGZ="${CACHE}/${ASSET}"
+download "https://github.com/zcc050/agenthub/archive/refs/tags/${TAG}.tar.gz" "$TGZ"
 gzip -t "$TGZ" || { echo "不是有效 tar.gz" >&2; exit 1; }
 NODE_VER="${NODE_VER:-24.22.3}"
 if is_arm; then NSLUG="linux-arm64"; else NSLUG="linux-x64"; fi
