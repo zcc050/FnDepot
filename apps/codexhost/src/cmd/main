@@ -6,11 +6,11 @@ start_app() {
     if codexhost_running && port_listening; then return 0; fi
     if port_listening; then log_msg "port ${PORT} is busy"; return 1; fi
     mkdir -p "${TRIM_PKGHOME}" "${LOG_DIR}"
-    log_msg "start: codexhost web --host 127.0.0.1 --port ${PORT}"
+    log_msg "start: codexhost web --host 0.0.0.0 --port ${PORT}"
     echo "=== start $(date '+%F %T') port ${PORT} ===" >>"${LOG_FILE}"
     # codexhost web detaches itself; the subshell keeps it from blocking if it stays foreground.
     ( HOME="${TRIM_PKGHOME}" XDG_CONFIG_HOME="${XDG_CONFIG_HOME}" XDG_DATA_HOME="${XDG_DATA_HOME}" XDG_CACHE_HOME="${XDG_CACHE_HOME}" \
-        "${BIN}" web --host 127.0.0.1 --port "${PORT}" >>"${LOG_FILE}" 2>&1 </dev/null & ) || true
+        "${BIN}" web --host 0.0.0.0 --port "${PORT}" >>"${LOG_FILE}" 2>&1 </dev/null & ) || true
     local i
     for i in $(seq 1 90); do
         port_listening && [ -f "${TRIM_PKGHOME}/.codexhost/web/auth.json" ] && break
