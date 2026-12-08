@@ -26,5 +26,7 @@
     "Preview/1.png"
   ],
   "readme": "README.md",
-  "version": "0.5.2"
+  "version": "0.5.2",
+  "pkg_revision": 1,
+  "pkg_revision_base": "0.5.2"
 }
