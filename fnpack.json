@@ -1513,15 +1513,15 @@
       "is_docker": false,
       "service_port": "4630",
       "releases": {
-        "0.38.0": {
+        "0.38.0-1": {
           "changelog": "首发 CodexHost 0.38.0：Codex 级多 Agent 编码工作台，Web 形态自带 Node 运行时。详见 https://github.com/BytePioneer-AI/codex-host/releases/tag/v0.38.0",
           "updated_at": "2026-12-07T17:04:49Z",
           "os_min_version": "1.0.0",
           "packages": {
             "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/codexhost-v0.38.0/codexhost-0.38.0-x86.fpk",
-              "sha256": "6c0b745004f0163df6743c748ac62d36eba1bd40282ec0b86e55114d7e83529b",
-              "size": 75370535
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/codexhost-v0.38.0-1/codexhost-0.38.0-1-x86.fpk",
+              "sha256": "95e52ea8e3e8d112064a32a97faddcf58007e30db24e6f43646bbf6c18cc649d",
+              "size": 75373851
             }
           }
         }
