@@ -1167,15 +1167,15 @@
             }
           }
         },
-        "0.5.2": {
+        "0.5.2-1": {
           "changelog": "AgentHub 0.5.2：一键安装 Harness、安全插件市场、移动端工作台、任务委派与协作。",
           "updated_at": "2026-12-08T09:04:45Z",
           "os_min_version": "1.0.0",
           "packages": {
             "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.5.2/agenthub-0.5.2-x86.fpk",
-              "sha256": "90633a4dccb16424604d609c95281ba99e2668dfdbf6ee5d17a3d5fdec43ad80",
-              "size": 108646991
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.5.2-1/agenthub-0.5.2-1-x86.fpk",
+              "sha256": "947fb5de9ee206831ea4c84b8b78b804afd220159edb5b4fb4c56a80c1ad9f15",
+              "size": 108655677
             }
           }
         }
