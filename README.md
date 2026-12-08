@@ -11,20 +11,22 @@
    https://raw.githubusercontent.com/zcc050/FnDepot/main/fnpack.json
    ```
 
-3. 刷新后在应用列表里搜索 `magpie`、`Ekko Studio`、`T3 Code`、`Alma`、`DS Bot`、`CodexHost` 或 `Varin` 安装。维护流程见 [维护手册](docs/MAINTAINING.md)。
+3. 刷新后在应用列表里搜索 `magpie`、`Alma` 或 `DS Bot` 安装。维护流程见 [维护手册](docs/MAINTAINING.md)。
 
 ## 应用
 
 | 应用 | 上游 | 版本 | 端口 | 说明 |
 |---|---|---|---|---|
 | `magpie` | [yetone/magpie](https://github.com/yetone/magpie) | 0.1.5689-3 | 3430 | 给 Claude Code / Codex 等 Agent 统一换模型、走本地网关 |
-| `ekko-studio` | [EKKOLearnAI/ekko-studio](https://github.com/EKKOLearnAI/ekko-studio) | 0.8.37-1 | 6060 | 本地优先 AI 工作区：多 Agent 聊天、编码、工作流 |
-| `t3code` | [pingdotgg/t3code](https://github.com/pingdotgg/t3code) | 0.1.13-6 | 3773 | 编码 Agent Web 界面；修复飞牛桌面 iframe 阻断 |
 | `alma` | [yetone/alma-releases](https://github.com/yetone/alma-releases) | 0.4.1624-2 | 23001 | Alma headless，支持浏览器与手机 App |
 | `ds-bot` | [Fei-Craft/DS-Bot](https://github.com/Fei-Craft/DS-Bot) | 0.4.7 | 13080 | 长期 Bot 会话、协作与工具调用 |
-| `codexhost` | [BytePioneer-AI/codex-host](https://github.com/BytePioneer-AI/codex-host) | 0.38.0 | 4630 | Codex 级多 Agent 编码工作台；Web 形态，自带 Node 运行时 |
 
 仅提供 `x86` 包（构建机为 x86_64 飞牛 NAS）。安装包托管在本仓库的 GitHub Releases。
+
+### 已下线（不再维护）
+
+- **CodexHost、Antumi、Varin、T3 Code、Ekko Studio** 自 2026-12-08 起从本源移除，不再更新。
+- 历史 Release 资产仍保留，可手动下载，但不再提供安装与升级支持。
 
 ## 仓库结构
 
@@ -91,7 +93,7 @@ python3 scripts/check_updates.py             # 上游是否有新版（退出码
 ## 本地构建与发布
 
 ```bash
-bash apps/magpie/build.sh              # 或 t3code / ekko-studio
+bash apps/magpie/build.sh              # 或 alma / ds-bot
 python3 scripts/verify_fpk.py apps/magpie/dist/magpie-*-x86.fpk
 bash scripts/smoke.sh magpie 18121     # 解包 → 起服务 → curl 200 → status → stop
 bash scripts/preview.sh magpie 18131   # 重新抓商店截图
