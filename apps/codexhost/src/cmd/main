@@ -2,36 +2,75 @@
 # Service control. Exit 0 = ok, status exits 3 when stopped.
 source "$(dirname "$0")/common"
 
-start_app() {
-    if codexhost_running && port_listening; then return 0; fi
-    if port_listening; then log_msg "port ${PORT} is busy"; return 1; fi
-    mkdir -p "${TRIM_PKGHOME}" "${LOG_DIR}"
-    log_msg "start: codexhost web --host 0.0.0.0 --port ${PORT}"
-    echo "=== start $(date '+%F %T') port ${PORT} ===" >>"${LOG_FILE}"
-    # codexhost web detaches itself; the subshell keeps it from blocking if it stays foreground.
-    ( HOME="${TRIM_PKGHOME}" XDG_CONFIG_HOME="${XDG_CONFIG_HOME}" XDG_DATA_HOME="${XDG_DATA_HOME}" XDG_CACHE_HOME="${XDG_CACHE_HOME}" \
-        "${BIN}" web --host 0.0.0.0 --port "${PORT}" >>"${LOG_FILE}" 2>&1 </dev/null & ) || true
+# 已登记的 service_port 由 relay 监听；codexhost 本体跑在内部端口。
+APP_PORT=$((PORT + 1))
+RELAY="${TRIM_APPDEST}/relay/relay.mjs"
+NODE="${SERVER_DIR}/codexhost/runtime/node"
+RELAY_PID_FILE="${TRIM_PKGVAR}/relay.pid"
+
+relay_pid() { [ -f "$RELAY_PID_FILE" ] && cat "$RELAY_PID_FILE" 2>/dev/null; }
+relay_alive() { local p; p="$(relay_pid)"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+app_port_listening() { ss -tln 2>/dev/null | grep -q ":${APP_PORT} "; }
+
+start_relay() {
+    if relay_alive && port_listening; then return 0; fi
+    stop_relay
+    [ -f "$RELAY" ] || { log_msg "relay missing: $RELAY"; return 1; }
+    [ -x "$NODE" ] || { log_msg "node missing: $NODE"; return 1; }
+    (
+        RELAY_LISTEN_PORT="${PORT}" RELAY_APP_HOST="127.0.0.1" RELAY_APP_PORT="${APP_PORT}" \
+        RELAY_AUTH_JSON="${TRIM_PKGHOME}/.codexhost/web/auth.json" \
+        "$NODE" "$RELAY" >>"${LOG_FILE}" 2>&1 </dev/null &
+        echo $! >"$RELAY_PID_FILE"
+    )
     local i
-    for i in $(seq 1 90); do
-        port_listening && [ -f "${TRIM_PKGHOME}/.codexhost/web/auth.json" ] && break
-        sleep 1
-    done
-    if ! port_listening; then
-        log_msg "web did not listen on ${PORT}; see ${LOG_FILE}"
-        tail -20 "${LOG_FILE}" >&2 2>/dev/null || true
-        return 1
+    for i in $(seq 1 30); do port_listening && return 0; sleep 1; done
+    log_msg "relay did not listen on ${PORT}"
+    return 1
+}
+
+stop_relay() {
+    local p; p="$(relay_pid)"; local i
+    if [ -n "$p" ]; then
+        kill -TERM "$p" 2>/dev/null
+        for i in $(seq 1 5); do kill -0 "$p" 2>/dev/null || break; sleep 1; done
+        kill -0 "$p" 2>/dev/null && kill -KILL "$p" 2>/dev/null
     fi
-    patch_ui_entry_token
-    log_msg "started on ${PORT}"
+    rm -f "$RELAY_PID_FILE"
+}
+
+start_app() {
+    stop_relay
+    if port_listening; then log_msg "port ${PORT} still busy after relay stop"; return 1; fi
+    if ! (codexhost_running && app_port_listening); then
+        if app_port_listening; then log_msg "internal port ${APP_PORT} busy"; return 1; fi
+        log_msg "start: codexhost web --host 127.0.0.1 --port ${APP_PORT}"
+        echo "=== start $(date '+%F %T') entry=${PORT} app=${APP_PORT} ===" >>"${LOG_FILE}"
+        ( HOME="${TRIM_PKGHOME}" XDG_CONFIG_HOME="${XDG_CONFIG_HOME}" XDG_DATA_HOME="${XDG_DATA_HOME}" XDG_CACHE_HOME="${XDG_CACHE_HOME}" \
+            "${BIN}" web --host 127.0.0.1 --port "${APP_PORT}" >>"${LOG_FILE}" 2>&1 </dev/null & ) || true
+        local i
+        for i in $(seq 1 90); do
+            app_port_listening && [ -f "${TRIM_PKGHOME}/.codexhost/web/auth.json" ] && break
+            sleep 1
+        done
+        if ! app_port_listening; then
+            log_msg "web did not listen on ${APP_PORT}; see ${LOG_FILE}"
+            tail -20 "${LOG_FILE}" >&2 2>/dev/null || true
+            return 1
+        fi
+    fi
+    if ! start_relay; then return 1; fi
+    log_msg "started: relay 0.0.0.0:${PORT} -> 127.0.0.1:${APP_PORT}"
     return 0
 }
 
 stop_app() {
+    stop_relay
     HOME="${TRIM_PKGHOME}" "${BIN}" stop >>"${LOG_FILE}" 2>&1 || true
     local i
-    for i in $(seq 1 20); do port_listening || break; sleep 1; done
-    if port_listening; then
-        log_msg "stop: port ${PORT} still up, killing leftover processes"
+    for i in $(seq 1 20); do app_port_listening || break; sleep 1; done
+    if app_port_listening; then
+        log_msg "stop: internal port ${APP_PORT} still up, killing leftovers"
         pkill -f "${SERVER_DIR}/codexhost" 2>/dev/null || true
         sleep 2
     fi
@@ -43,6 +82,6 @@ case "$1" in
     start)   start_app ;;
     stop)    stop_app ;;
     restart) stop_app; sleep 1; start_app ;;
-    status)  if codexhost_running && port_listening; then exit 0; else exit 3; fi ;;
+    status)  if codexhost_running && app_port_listening && relay_alive && port_listening; then exit 0; else exit 3; fi ;;
     *)       echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
 esac
