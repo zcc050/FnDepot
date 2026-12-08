@@ -1,7 +1,0 @@
-{
-  "docker-project": {
-    "projects": [
-      { "name": "varin", "path": "docker" }
-    ]
-  }
-}

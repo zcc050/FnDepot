@@ -1,3 +1,0 @@
-#!/bin/bash
-# varin docker app: no-op (config_callback)
-exit 0
