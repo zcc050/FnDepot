@@ -1,7 +1,0 @@
-#!/bin/bash
-# 卸载前：先停自己的容器（否则删文件后端口仍被占用）。
-# 只停 antumi 这一个容器，不 down 项目、不 remove-orphans、不 prune（P0-2）。
-set -euo pipefail
-source "$(dirname "$0")/common"
-stop_app || log_msg "卸载前停止容器失败，继续卸载"
-exit 0

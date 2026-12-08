@@ -1,7 +1,0 @@
-#!/bin/bash
-# 设置页打开前：修一次数据目录属主（升级上来时口令文件可能是 root 属主，P0-1），
-# 让用户一进设置页就是可用状态。拿不到 docker 权限也不影响。
-set -euo pipefail
-source "$(dirname "$0")/common"
-ensure_data_dirs || log_msg "数据目录准备失败，继续打开设置页（保存时会再试）"
-exit 0
