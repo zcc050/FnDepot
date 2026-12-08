@@ -24,6 +24,12 @@
 - 侧栏内置浏览器/截图等依赖 Playwright 的能力需要额外浏览器运行时，未打包浏览器时该类功能不可用。
 - 多机 Mesh / 远程 SSH 需要目标端配合，不作为本包默认能力。
 
+## Harness 安装（npm 镜像）
+
+- 包内自带 **npm 12.2.3**（归档只带 node），并把 registry 指到 `https://registry.npmmirror.com`；
+  npm 缓存/全局前缀在 `/vol1/@appdata/codexhost/npm-{cache,global}`，`codex` 装好后自动进 PATH。
+- 首次安装官方 Codex CLI 需从镜像拉约 150MB 平台包，耗时数分钟；装完在 CodexHost 里重新点安装/诊断。
+
 ## 打包说明
 
 - 上游资产：`codexhost-<ver>-linux-x64.tar.gz`（GitHub Release，自带 `runtime/node`）。

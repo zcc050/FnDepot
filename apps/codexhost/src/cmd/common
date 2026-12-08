@@ -7,6 +7,10 @@ export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH
 APPNAME="codexhost"
 SERVER_DIR="${TRIM_APPDEST}/server"
 BIN="${SERVER_DIR}/codexhost/bin/codexhost"
+NODE_BIN="${SERVER_DIR}/codexhost/runtime/node"
+NPM_DIR="${SERVER_DIR}/npm"
+NPM_CLI="${NPM_DIR}/bin/npm-cli.js"
+NPM_CLI_NPX="${NPM_DIR}/bin/npx-cli.js"
 LOG_DIR="${TRIM_PKGVAR}/logs"
 LOG_FILE="${LOG_DIR}/${APPNAME}.log"
 UI_CONFIG="${TRIM_APPDEST}/ui/config"
@@ -16,19 +20,50 @@ export XDG_DATA_HOME="${TRIM_PKGHOME}/.local/share"
 export XDG_CACHE_HOME="${TRIM_PKGHOME}/.cache"
 PORT="${launcher_port:-4630}"
 
-mkdir -p "${LOG_DIR}" "${TRIM_PKGHOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}"
+# codexhost 归档只带 node，不带 npm；harness（Codex / Claude Code 等）安装需要 npm。
+# 包内自带 npm，registry 指到国内镜像，缓存与全局前缀落在应用数据目录。
+export npm_config_registry="https://registry.npmmirror.com"
+export npm_config_cache="${TRIM_PKGVAR}/npm-cache"
+export npm_config_prefix="${TRIM_PKGVAR}/npm-global"
+export npm_config_fund="false"
+export npm_config_audit="false"
+export npm_config_update_notifier="false"
+export CODEXHOST_NPM_NODE_PATH="${NODE_BIN}"
+export CODEXHOST_NPM_CLI_PATH="${NPM_CLI}"
+NPM_BIN_DIR="${TRIM_PKGVAR}/npm-bin"
+
+mkdir -p "${LOG_DIR}" "${TRIM_PKGHOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}" \
+    "${NPM_BIN_DIR}" "${npm_config_cache}" "${npm_config_prefix}/bin"
+
+# PATH 里放 npm/npx 包装脚本（npm 包自带的是 .js，不能直接当可执行文件用）
+if [ -x "${NODE_BIN}" ] && [ -f "${NPM_CLI}" ]; then
+    printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "${NODE_BIN}" "${NPM_CLI}" >"${NPM_BIN_DIR}/npm"
+    printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "${NODE_BIN}" "${NPM_CLI_NPX}" >"${NPM_BIN_DIR}/npx"
+    chmod 755 "${NPM_BIN_DIR}/npm" "${NPM_BIN_DIR}/npx"
+fi
+export PATH="${NPM_BIN_DIR}:${npm_config_prefix}/bin:${PATH}"
+
+# 让被清理环境的子进程也能拿到镜像（npm 总会读 HOME/.npmrc）
+NPMRC="${TRIM_PKGHOME}/.npmrc"
+if [ ! -f "$NPMRC" ]; then
+    printf 'registry=https://registry.npmmirror.com
+fund=false
+audit=false
+' >"$NPMRC"
+elif ! grep -qs '^registry=' "$NPMRC"; then
+    printf 'registry=https://registry.npmmirror.com
+' >>"$NPMRC"
+fi
 
 log_msg() { echo "$(date '+%F %T') - $*" >>"${LOG_FILE}"; }
 install_log() { echo "$(date '+%F %T') $*" >&2; }
 
-# Running is decided by codexhost's own status (data dir is $HOME/.codexhost).
 codexhost_running() {
     HOME="${TRIM_PKGHOME}" "${BIN}" status 2>/dev/null | grep -q 'Web: running'
 }
 
 port_listening() { ss -tln 2>/dev/null | grep -q ":${PORT} "; }
 
-# ui_config_set_url <url>: rewrite every desktop entry to the given url.
 ui_config_set_url() {
     local cfg="$UI_CONFIG" target="$1"
     [ -f "$cfg" ] || return 0
@@ -45,8 +80,6 @@ with open(p, "w", encoding="utf-8") as f:
 PY
 }
 
-# The access token is stable across restarts (kept in auth.json). Point the desktop
-# entry at ?token=..., otherwise the iframe opens with no credential and gets 401.
 patch_ui_entry_token() {
     local auth="${TRIM_PKGHOME}/.codexhost/web/auth.json" tok=""
     if [ -f "$auth" ]; then

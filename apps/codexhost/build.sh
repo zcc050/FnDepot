@@ -29,6 +29,21 @@ mkdir -p "${SRC}/app/server"
 tar -xzf "$TGZ" -C "${SRC}/app/server"
 mv "${SRC}/app/server/${TOP}" "${SRC}/app/server/codexhost"
 
+# 捆绑 npm：codexhost 归档只带 node，不带 npm，而 harness（Codex 等）安装要 npm。
+NPM_VERSION="${NPM_VERSION:-12.2.3}"
+NPMTGZ="${CACHE}/npm-${NPM_VERSION}.tgz"
+if [ ! -s "$NPMTGZ" ]; then
+    curl -fsSL --retry 3 --connect-timeout 30 -m 300 \
+        "https://registry.npmmirror.com/npm/-/npm-${NPM_VERSION}.tgz" -o "${NPMTGZ}.tmp" \
+        && mv -f "${NPMTGZ}.tmp" "$NPMTGZ"
+fi
+[ -s "$NPMTGZ" ] || { echo "npm 下载失败: $NPMTGZ" >&2; exit 1; }
+rm -rf "${SRC}/app/server/npm"
+mkdir -p "${SRC}/app/server/npm"
+tar -xzf "$NPMTGZ" -C "${SRC}/app/server/npm" --strip-components=1
+[ -f "${SRC}/app/server/npm/bin/npm-cli.js" ] || { echo "npm 包结构异常" >&2; exit 1; }
+rm -rf "${SRC}/app/server/npm/man" "${SRC}/app/server/npm/docs"
+
 PKG_VER="$(pkg_version "$APP" "$VER")"
 set_manifest "$SRC" version "$PKG_VER" platform "$ARCH"
 fnpack_build "$APP"
