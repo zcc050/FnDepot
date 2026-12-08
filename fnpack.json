@@ -1536,6 +1536,18 @@
               "size": 75368129
             }
           }
+        },
+        "0.38.0-3": {
+          "changelog": "首发 CodexHost 0.38.0：Codex 级多 Agent 编码工作台，Web 形态自带 Node 运行时。详见 https://github.com/BytePioneer-AI/codex-host/releases/tag/v0.38.0",
+          "updated_at": "2026-12-07T17:04:49Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/codexhost-v0.38.0-3/codexhost-0.38.0-3-x86.fpk",
+              "sha256": "5634ef1286b6bbc580ca1df769bcc6e3a9ac1d70aaac57741c5be7a495450913",
+              "size": 75370307
+            }
+          }
         }
       }
     }
