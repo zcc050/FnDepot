@@ -1190,6 +1190,18 @@
               "size": 49215468
             }
           }
+        },
+        "0.8.1-1": {
+          "changelog": "AgentHub 0.8.1-1：修复升级后数据目录归属不一致导致启动失败（包账户回到 azqpmwke，仅在自有目录收紧权限）。",
+          "updated_at": "2026-12-09T01:21:56.215941+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.8.1-1/agenthub-0.8.1-1-x86.fpk",
+              "sha256": "dba82a84dfcb2edbb433e9506d76495a100001014259923283b0afc66258b100",
+              "size": 49213625
+            }
+          }
         }
       }
     }
