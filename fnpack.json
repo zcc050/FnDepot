@@ -1274,6 +1274,18 @@
               "size": 49239948
             }
           }
+        },
+        "0.11.0-1": {
+          "changelog": "AgentHub 0.11.0-1：群聊（多智能体同会话）与用量账本/统计页。",
+          "updated_at": "2026-12-09T12:07:39.498033+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.11.0-1/agenthub-0.11.0-1-x86.fpk",
+              "sha256": "1f13a2d7e906a73c2afcd65ea37426bce5f18e082b1c18f9d4c8119972ba2803",
+              "size": 49243746
+            }
+          }
         }
       }
     }
