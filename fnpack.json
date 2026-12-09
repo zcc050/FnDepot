@@ -1250,6 +1250,18 @@
               "size": 49209991
             }
           }
+        },
+        "0.9.3-1": {
+          "changelog": "AgentHub 0.9.3-1：Provider 模型/对话请求安全加固，改 base_url 不复用旧 key，会话模型类型/交接继承修复。",
+          "updated_at": "2026-12-09T11:26:58.047353+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.9.3-1/agenthub-0.9.3-1-x86.fpk",
+              "sha256": "cb44d69367fcdf7632099a96aff373d2088c9c2883e4e5196ab633ccb2644eb9",
+              "size": 49211614
+            }
+          }
         }
       }
     }
