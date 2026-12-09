@@ -20,7 +20,13 @@ export AGENTHUB_DATA="$DATA_DIR"
 export AGENTHUB_PRINT_TOKEN=0
 # This package uses the persistent auth.key as its single token source.
 unset AGENTHUB_TOKEN
-mkdir -p "$DATA_DIR" "$LOG_DIR" "$HOME"
+mkdir -p "$DATA_DIR" "$LOG_DIR" "$HOME" || {
+    # fnOS reports only "安装初始化异常"; say which path failed and as whom.
+    printf '无法创建 %s|%s（当前账户 %s）：依赖 fnOS 预建的应用目录\n' \
+        "$DATA_DIR" "$LOG_DIR" "$(id -un 2>/dev/null || echo '?')" \
+        > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+    exit 1
+}
 # fnOS may preserve an existing data directory owner across app upgrades. `chmod`
 # only applies to directories created by this package account.
 for dir in "$DATA_DIR" "$LOG_DIR"; do
