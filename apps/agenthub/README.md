@@ -1,6 +1,6 @@
 # AgentHub（fnOS 原生包）
 
-自托管多 Harness 工作台，支持会话任务、第三方 API、委派图和 Git 工作树审阅。上游 [zcc050/agenthub](https://github.com/zcc050/agenthub)，MIT。本包基于 `v0.11.0` 构建，支持 x86，内置官方 Node 24.22.3 与 npm。
+自托管多 Harness 工作台，支持会话任务、第三方 API、委派图和 Git 工作树审阅。上游 [zcc050/agenthub](https://github.com/zcc050/agenthub)，MIT。本包基于 `v0.12.0` 构建，支持 x86，内置官方 Node 24.22.3 与 npm。
 
 ## 使用
 
@@ -12,7 +12,7 @@
 
 ```bash
 bash apps/agenthub/build.sh --arch x86
-FPK="apps/agenthub/dist/$(python3 -I -c "import json;print(json.load(open('apps/agenthub/dist/x86.json'))['file'])" 2>/dev/null || echo agenthub-0.11.0-1-x86.fpk)"
+FPK="apps/agenthub/dist/$(python3 -I -c "import json;print(json.load(open('apps/agenthub/dist/x86.json'))['file'])" 2>/dev/null || echo agenthub-0.12.0-1-x86.fpk)"
 python3 -I scripts/verify_fpk.py "$FPK"
 bash scripts/smoke.sh agenthub 18197 "$FPK"
 bash apps/agenthub/test.sh "$FPK"
