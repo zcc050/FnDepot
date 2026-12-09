@@ -1238,6 +1238,18 @@
               "size": 49212577
             }
           }
+        },
+        "0.9.2-1": {
+          "changelog": "AgentHub 0.9.2-1：Provider 支持 /models 拉取（含本机 Magpie HTTP 网关），会话可选/切换模型，内置 DeepSeek 与 Hermes Agent 条目。",
+          "updated_at": "2026-12-09T10:36:35.041343+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.9.2-1/agenthub-0.9.2-1-x86.fpk",
+              "sha256": "3b641b3e68c6d22482b0e2648274f891ddf064ac01d3bc8153f653fbfa0a5e67",
+              "size": 49209991
+            }
+          }
         }
       }
     }
