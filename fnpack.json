@@ -1214,6 +1214,18 @@
               "size": 49215790
             }
           }
+        },
+        "0.9.0-1": {
+          "changelog": "AgentHub 0.9.0-1：顶栏/命令面板/审批收件箱/会话筛选与置顶/跨 Harness 交接；视觉刷新与移动端 44px 触控。",
+          "updated_at": "2026-12-09T09:12:25.297945+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.9.0-1/agenthub-0.9.0-1-x86.fpk",
+              "sha256": "f0f778f7f5731f3140be50041e2f862c38e276a30432d98d9d5fe63d9202a50f",
+              "size": 49220591
+            }
+          }
         }
       }
     }
