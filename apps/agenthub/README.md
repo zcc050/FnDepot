@@ -12,9 +12,10 @@
 
 ```bash
 bash apps/agenthub/build.sh --arch x86
-python3 -I scripts/verify_fpk.py apps/agenthub/dist/agenthub-0.8.1-x86.fpk
-bash scripts/smoke.sh agenthub 18197 apps/agenthub/dist/agenthub-0.8.1-x86.fpk
-bash apps/agenthub/test.sh apps/agenthub/dist/agenthub-0.8.1-x86.fpk
+FPK="apps/agenthub/dist/$(python3 -I -c "import json;print(json.load(open('apps/agenthub/dist/x86.json'))['file'])" 2>/dev/null || echo agenthub-0.8.1-3-x86.fpk)"
+python3 -I scripts/verify_fpk.py "$FPK"
+bash scripts/smoke.sh agenthub 18197 "$FPK"
+bash apps/agenthub/test.sh "$FPK"
 ```
 
-构建产物与校验信息保存在 `dist/`。打包使用官方 Node 归档及其 SHA-256 清单，运行时许可随包保留。飞牛实机安装、FN Connect 和 Lucky 反代待验证。
+构建产物与校验信息保存在 `dist/`。打包使用官方 Node 归档及其 SHA-256 清单，运行时许可随包保留。飞牛实机安装已验证（0.8.1-2 在 4700 端口通过健康检查）；FN Connect 与 Lucky 反代待验证。

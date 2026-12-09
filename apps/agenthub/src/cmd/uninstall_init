@@ -1,3 +1,44 @@
 #!/bin/bash
-source "$(dirname "$0")/common"
-stop_app
+set -u
+CMD_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)"
+# Prefer the shared lifecycle helpers. Source in a subshell so a missing
+# TRIM_* variable cannot abort this script before the fallback below.
+if [ -n "$CMD_DIR" ] && [ -r "${CMD_DIR}/common" ]; then
+    if ( . "${CMD_DIR}/common" && stop_app && ! is_running ); then
+        exit 0
+    fi
+fi
+# fnOS may invoke a copied script without common, or without TRIM_*. Stop the
+# packaged process directly from the standard data-directory layout.
+APPNAME=agenthub
+APP_ROOT=""
+if [ -n "$CMD_DIR" ]; then
+    APP_ROOT="$(cd "${CMD_DIR}/.." 2>/dev/null && pwd || true)"
+fi
+VAR="${TRIM_PKGVAR:-}"
+if [ -n "$VAR" ] && [ ! -d "$VAR" ]; then VAR=""; fi
+if [ -z "$VAR" ] && [ -n "$APP_ROOT" ] && [ -L "${APP_ROOT}/var" ]; then
+    _d="$(readlink -f "${APP_ROOT}/var" 2>/dev/null || true)"
+    if [ -n "$_d" ] && [ -d "$_d" ]; then VAR="$_d"; fi
+fi
+if [ -z "$VAR" ]; then
+    for _d in /vol*/@appdata/"$APPNAME"; do
+        if [ -d "$_d" ]; then VAR="$_d"; break; fi
+    done
+fi
+if [ -n "$VAR" ] && [ -s "$VAR/agenthub.pid" ]; then
+    pid="$(cat "$VAR/agenthub.pid" 2>/dev/null || true)"
+    case "$pid" in ''|*[!0-9]*) pid="" ;; esac
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+        if tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -qF 'server.mjs'; then
+            kill -TERM "$pid" 2>/dev/null || true
+            for _i in $(seq 1 15); do
+                kill -0 "$pid" 2>/dev/null || break
+                sleep 1
+            done
+            if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
+        fi
+    fi
+    rm -f "$VAR/agenthub.pid"
+fi
+exit 0

@@ -7,6 +7,12 @@ import hashlib, http.cookiejar, json, os, pathlib, socket, subprocess, sys, tarf
 
 fpk = pathlib.Path(sys.argv[1]).resolve()
 
+def safe_extract(tf, path):
+    try:
+        tf.extractall(path, filter='data')
+    except TypeError:  # Python < 3.11.4 has no extraction filters
+        tf.extractall(path)
+
 def free_port():
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
@@ -15,11 +21,11 @@ def free_port():
 with tempfile.TemporaryDirectory(prefix='agenthub-fpk-test.') as tmp:
     w = pathlib.Path(tmp)
     with tarfile.open(fpk) as t:
-        t.extractall(w, filter='data')
+        safe_extract(t, w)
     dest = w / 'dest'
     dest.mkdir()
     with tarfile.open(w / 'app.tgz') as t:
-        t.extractall(dest, filter='data')
+        safe_extract(t, dest)
     manifest = dict(line.split('=', 1) for line in (w / 'manifest').read_text().splitlines() if '=' in line)
     manifest = {k.strip(): v.strip() for k, v in manifest.items()}
     assert manifest['appname'] == 'agenthub'

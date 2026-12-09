@@ -1,6 +1,37 @@
 #!/bin/bash
 set -eu
 umask 077
+APPNAME=agenthub
+# fnOS may run lifecycle scripts (notably uninstall) without TRIM_*.
+# Derive missing paths from the app directory and the standard volume layout.
+CMD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+APP_ROOT=""
+if [ -n "$CMD_DIR" ]; then
+    APP_ROOT="$(cd "${CMD_DIR}/.." 2>/dev/null && pwd || true)"
+fi
+if [ -z "${TRIM_APPDEST:-}" ] && [ -n "$APP_ROOT" ] && [ -e "${APP_ROOT}/target" ]; then
+    _d="$(readlink -f "${APP_ROOT}/target" 2>/dev/null || true)"
+    if [ -n "$_d" ] && [ -d "$_d" ]; then TRIM_APPDEST="$_d"; fi
+fi
+if [ -z "${TRIM_PKGVAR:-}" ] && [ -n "$APP_ROOT" ] && [ -L "${APP_ROOT}/var" ]; then
+    _d="$(readlink -f "${APP_ROOT}/var" 2>/dev/null || true)"
+    if [ -n "$_d" ] && [ -d "$_d" ]; then TRIM_PKGVAR="$_d"; fi
+fi
+if [ -z "${TRIM_PKGVAR:-}" ]; then
+    for _d in /vol*/@appdata/"${APPNAME}"; do
+        if [ -d "$_d" ]; then TRIM_PKGVAR="$_d"; break; fi
+    done
+fi
+if [ -z "${TRIM_PKGHOME:-}" ] && [ -n "$APP_ROOT" ] && [ -L "${APP_ROOT}/home" ]; then
+    _d="$(readlink -f "${APP_ROOT}/home" 2>/dev/null || true)"
+    if [ -n "$_d" ] && [ -d "$_d" ]; then TRIM_PKGHOME="$_d"; fi
+fi
+if [ -z "${TRIM_PKGHOME:-}" ]; then
+    for _d in /vol*/@apphome/"${APPNAME}"; do
+        if [ -d "$_d" ]; then TRIM_PKGHOME="$_d"; break; fi
+    done
+fi
+unset _d
 : "${TRIM_APPDEST:?}" "${TRIM_PKGVAR:?}" "${TRIM_PKGHOME:?}"
 SERVER_DIR="${TRIM_APPDEST}/server"
 DATA_DIR="${TRIM_PKGVAR}/data"

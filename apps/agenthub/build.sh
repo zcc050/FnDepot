@@ -41,7 +41,10 @@ expected = {name.lstrip('*'): sha for sha, name in (line.split() for line in sum
 if hashlib.sha256(archive.read_bytes()).hexdigest() != expected[archive.name]:
     raise SystemExit('Node SHA256 mismatch; remove the cached archive and retry')
 with tarfile.open(archive) as t:
-    t.extractall(target, filter='data')
+    try:
+        t.extractall(target, filter='data')
+    except TypeError:  # Python < 3.11.4 has no extraction filters
+        t.extractall(target)
 PY
 
 UPSTREAM_URL="https://codeload.github.com/zcc050/agenthub/tar.gz/refs/tags/v${VER}"
@@ -62,7 +65,10 @@ else
     python3 -I - "$ARCHIVE" "$WORK/upstream" <<'PY'
 import sys, tarfile
 with tarfile.open(sys.argv[1]) as t:
-    t.extractall(sys.argv[2], filter='data')
+    try:
+        t.extractall(sys.argv[2], filter='data')
+    except TypeError:  # Python < 3.11.4 has no extraction filters
+        t.extractall(sys.argv[2])
 PY
     UPSTREAM="$WORK/upstream/agenthub-${VER}"
     SOURCE_NOTE="${UPSTREAM_URL}; sha256=$(sha256sum "$ARCHIVE" | cut -d ' ' -f1)"
@@ -90,7 +96,13 @@ for entry in server.mjs server public plugins package.json registry.json LICENSE
 done
 printf 'AgentHub %s\nNode %s (official linux-x64; npm included)\nSource: %s\n' \
     "$VER" "$NODE_VERSION" "$SOURCE_NOTE" > "$S/BUILD-INFO.txt"
-chmod 755 "$S/bin/node" "${SRC}"/cmd/*
+chmod 755 "$S/bin/node"
+# cmd scripts must already be executable. Calling chmod on files owned by
+# another account fails under a shared-ownership checkout (ACL grants write,
+# not ownership), so verify the contract instead of forcing the mode.
+for f in "${SRC}"/cmd/*; do
+    [ -x "$f" ] || { printf 'cmd 脚本缺少可执行位：%s\n' "$f" >&2; exit 1; }
+done
 "$S/bin/node" --input-type=module -e 'import { DatabaseSync } from "node:sqlite"; new DatabaseSync(":memory:").close()'
 set_manifest "$SRC" version "$PKG_VER" platform "$ARCH"
 # Use the pinned binary directly: fnpack_build may fall back to system 1.3.3.
