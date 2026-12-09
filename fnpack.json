@@ -1202,6 +1202,18 @@
               "size": 49216073
             }
           }
+        },
+        "0.8.1-3": {
+          "changelog": "AgentHub 0.8.1-3：修复卸载时缺少 TRIM_* 环境变量导致应用进程未被停止；构建与回归脚本兼容 Python 3.11.2；同步文档版本号。",
+          "updated_at": "2026-12-09T03:53:23.319758+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.8.1-3/agenthub-0.8.1-3-x86.fpk",
+              "sha256": "228e6f2817f55ab7bd545e0bab6100738b14c11da9e948ad6c9d35c6506d4233",
+              "size": 49215790
+            }
+          }
         }
       }
     }
