@@ -1262,6 +1262,18 @@
               "size": 49211614
             }
           }
+        },
+        "0.10.0-1": {
+          "changelog": "AgentHub 0.10.0-1：智能体人格层、记忆、权限模式、任务看板；修复命令面板 IME/Ctrl+K。",
+          "updated_at": "2026-12-09T11:54:34.857995+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.10.0-1/agenthub-0.10.0-1-x86.fpk",
+              "sha256": "dc87b0a970bf45688becb0369169848cfafb79ce125654d28d1e30751d701dbe",
+              "size": 49239948
+            }
+          }
         }
       }
     }
