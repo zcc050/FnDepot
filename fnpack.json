@@ -1226,6 +1226,18 @@
               "size": 49220591
             }
           }
+        },
+        "0.9.1-1": {
+          "changelog": "AgentHub 0.9.1-1：安全修复，会话 workspace 限制在允许根目录内，阻止文件接口/CLI cwd 读取任意目录。",
+          "updated_at": "2026-12-09T10:06:06.624377+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.9.1-1/agenthub-0.9.1-1-x86.fpk",
+              "sha256": "9d100ae2a33b20d98c831d997f1cded136d4a9dc3f1ad04a5c14d17173177cbf",
+              "size": 49212577
+            }
+          }
         }
       }
     }
