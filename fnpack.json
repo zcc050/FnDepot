@@ -416,6 +416,18 @@
             }
           }
         },
+        "0.1.5488-3": {
+          "changelog": "跟进上游 0.1.5488：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5488",
+          "updated_at": "2026-12-03T08:43:24Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.5488-3/magpie-0.1.5488-3-x86.fpk",
+              "sha256": "fc3047c0ccce174953d438e229652340ee471776dcb9c009e7202ce31d45d39f",
+              "size": 43630072
+            }
+          }
+        },
         "0.1.5624-3": {
           "changelog": "跟进上游 0.1.5624：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.5624",
           "updated_at": "2026-12-04T13:27:38Z",
@@ -755,6 +767,18 @@
             }
           }
         },
+        "0.4.1527-2": {
+          "changelog": "跟进上游 0.4.1527：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
+          "updated_at": "2026-12-03T07:57:14Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.1527-2/alma-0.4.1527-2-x86.fpk",
+              "sha256": "5b4ca1ffc33bb7477a22e83e7168d065d8c35374965850a880acf2444eaaff79",
+              "size": 239459669
+            }
+          }
+        },
         "0.4.1582-2": {
           "changelog": "跟进上游 0.4.1582：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
           "updated_at": "2026-12-04T13:14:01Z",
@@ -1063,8 +1087,8 @@
           "packages": {
             "x86": {
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/ds-bot-v0.4.6/ds-bot-0.4.6-x86.fpk",
-              "sha256": "a5461aa77e48d93381ff45e89ea984f6e2901898091d2b74b3fcb9ebe2e00bc2",
-              "size": 309399207
+              "sha256": "43695218bc24ce809a2de5cba9c686792fa9d906a4a932b09e864e1189a547e3",
+              "size": 309378881
             }
           }
         },
@@ -1179,18 +1203,6 @@
             }
           }
         },
-        "0.8.1": {
-          "changelog": "AgentHub 0.8.1，内置官方 Node 24.22.3 与 npm；默认 0.0.0.0:4700，令牌保存在 data/auth.key。",
-          "updated_at": "2026-12-08T18:25:55.085290+00:00",
-          "os_min_version": "1.0.0",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.8.1/agenthub-0.8.1-x86.fpk",
-              "sha256": "33c55506e93798fd57113fe9e0a3c5b8e5bf54662fb2a3667b8d734aaa4b9a34",
-              "size": 49215468
-            }
-          }
-        },
         "0.8.1-2": {
           "changelog": "AgentHub 0.8.1-2：修复升级/重装后因目录归属不一致导致的启动失败，安装失败时给出具体路径与账户。",
           "updated_at": "2026-12-09T02:29:35.934367+00:00",
@@ -1296,6 +1308,18 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.12.0-1/agenthub-0.12.0-1-x86.fpk",
               "sha256": "bc92e189ac6583586aec569b1658fe27b202ce3e0f0460b09fea8bc10331532c",
               "size": 49240517
+            }
+          }
+        },
+        "0.13.0-1": {
+          "changelog": "AgentHub 0.13.0-1，内置官方 Node 24.22.3 与 npm；默认 0.0.0.0:4700，令牌保存在 data/auth.key。",
+          "updated_at": "2026-12-09T12:27:34.187255+00:00",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/agenthub-v0.13.0-1/agenthub-0.13.0-1-x86.fpk",
+              "sha256": "2064ddbe11a7b774068687ca64ed384198f6a0f2fd99641425d37ed5bc80ae9b",
+              "size": 49243750
             }
           }
         }
