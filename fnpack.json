@@ -1408,6 +1408,42 @@
           }
         }
       }
+    },
+    "rakazo": {
+      "display_name": "Rakazo",
+      "desc": "开源版 Grok Bot 替代品：自选模型与沙箱，Bot 跑在自己的 NAS 上；含 API、Worker、Web、Postgres 与 Docker 沙箱",
+      "platform": [
+        "x86"
+      ],
+      "categories": [
+        "AI赋能"
+      ],
+      "icon_url": "./apps/rakazo/ICON.PNG",
+      "preview_urls": [],
+      "readme_url": "./apps/rakazo/README.md",
+      "bug_report_url": "https://github.com/zcc050/FnDepot/issues",
+      "maintainer": "elie222",
+      "maintainer_url": "https://github.com/elie222/rakazo",
+      "distributor": "zcc050",
+      "distributor_url": "https://github.com/zcc050/FnDepot",
+      "run_as": "root",
+      "install_type": "root",
+      "is_docker": true,
+      "service_port": "23077",
+      "releases": {
+        "0.26.0-1": {
+          "changelog": "首次发布：跟进上游 0.26.0（compose tag v0.26.0）。以飞牛 docker 项目方式部署 api / worker / web / postgres / 沙箱 supervisor，数据与密钥落在应用数据目录；首次启动会拉取镜像并自行生成密钥。模型需在安装后在应用内配置。",
+          "updated_at": "2026-12-11T08:57:27Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/rakazo-v0.26.0-1/rakazo-0.26.0-1-x86.fpk",
+              "sha256": "9bd8af5b15403e8b9521eb653cb30ccd780c1d525c01a3aff369a633995eaccb",
+              "size": 15781
+            }
+          }
+        }
+      }
     }
   }
 }
