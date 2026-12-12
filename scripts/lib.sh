@@ -211,6 +211,7 @@ app_release_repo() {  # app_release_repo <app> -> owner/repo
         ekko-studio) echo "EKKOLearnAI/ekko-studio" ;;
         alma)        echo "yetone/alma-releases" ;;
         ds-bot)      echo "Fei-Craft/DS-Bot" ;;
+        rakazo)      echo "elie222/rakazo" ;;
         antumi)      echo "flyhero/antumi" ;;
         agenthub)    echo "zcc050/agenthub" ;;
         codexhost)   echo "BytePioneer-AI/codex-host" ;;
@@ -224,6 +225,8 @@ app_tag_filter() {  # app_tag_filter <app> -> 正则 或 空
     case "${1:-}" in
         # 上游同一仓库混有移动端 tag（mobile-v*），只认桌面端 vX.Y.Z
         antumi) echo '^v[0-9]+\.[0-9]+\.[0-9]+$' ;;
+        # rakazo 仓库另有 android 等非版本 tag，只认 vX.Y.Z
+        rakazo) echo '^v[0-9]+\.[0-9]+\.[0-9]+$' ;;
         *) return 1 ;;
     esac
 }

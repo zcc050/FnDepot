@@ -1,0 +1,37 @@
+#!/bin/bash
+# rakazo 生命周期（start / stop / restart / status）
+# 容器编排由 fnOS 的 docker 项目托管；这里提供同一套 compose 的启停入口，
+# 供「应用中心 → 启动/停止」和升级钩子复用。
+source "$(dirname "$0")/common"
+
+start_app() {
+    prepare_dirs || { install_log "准备数据目录失败：${VAR_DIR}"; return 1; }
+    write_env || { install_log "写入 ${ENV_FILE} 失败"; return 1; }
+    command -v docker >/dev/null 2>&1 || { install_log "找不到 docker 命令"; return 1; }
+    log_msg "start: docker compose up -d (${COMPOSE_FILE})"
+    if ! compose up -d >>"${LOG_FILE}" 2>&1; then
+        log_msg "compose up 失败，见日志"
+        tail -20 "${LOG_FILE}" >&2
+        return 1
+    fi
+    return 0
+}
+
+stop_app() {
+    log_msg "stop: docker compose down"
+    compose down >>"${LOG_FILE}" 2>&1 || { log_msg "compose down 失败"; return 1; }
+    return 0
+}
+
+status_app() {
+    compose ps 2>/dev/null
+    return 0
+}
+
+case "${1:-}" in
+    start)   start_app ;;
+    stop)    stop_app ;;
+    restart) stop_app; start_app ;;
+    status)  status_app ;;
+    *) echo "用法: $0 start|stop|restart|status" >&2; exit 2 ;;
+esac

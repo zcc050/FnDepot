@@ -1,0 +1,22 @@
+#!/bin/bash
+# 文件拷贝前运行：端口被占就尽早失败；同时把 compose 需要的目录与 .env 准备好
+# （fnOS 可能在 install_callback 之前就创建 docker 项目，所以这些都放在这里做）
+source "$(dirname "$0")/common"
+
+if port_in_use "${WEB_PORT}"; then
+    echo "端口 ${WEB_PORT} 已被占用，请换一个端口后重试" >"${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+
+if ! prepare_dirs; then
+    echo "创建数据目录失败：${VAR_DIR}" >"${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+
+if ! write_env; then
+    echo "生成 ${ENV_FILE} 失败" >"${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+
+echo "端口检测通过，数据目录与 .env 已就绪" >"${TRIM_TEMP_LOGFILE}"
+exit 0

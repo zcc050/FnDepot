@@ -1,0 +1,16 @@
+#!/bin/bash
+# 文件拷贝完成后运行：确认 compose 与脚本权限，补一次目录/环境准备
+source "$(dirname "$0")/common"
+
+prepare_dirs || install_log "WARN 数据目录准备失败：${VAR_DIR}"
+write_env || install_log "WARN 写入 .env 失败：${ENV_FILE}"
+
+if [ ! -f "${COMPOSE_FILE}" ]; then
+    install_log "FAIL 缺少 compose 文件：${COMPOSE_FILE}"
+    echo "安装包不完整：找不到 app/docker-compose.yaml" >"${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+
+install_log "安装完成：${TRIM_APPDEST}，数据在 ${VAR_DIR}，访问端口 ${WEB_PORT}"
+echo "安装完成，首次启动会拉取镜像（rakazo/app、rakazo/computer、postgres:16），需要数分钟" >"${TRIM_TEMP_LOGFILE}"
+exit 0

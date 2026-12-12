@@ -1,0 +1,29 @@
+[
+  {
+    "stepTitle": "Rakazo 配置",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "网页访问端口，应用中心入口会用这个端口打开。修改后会自动重建容器。"
+      },
+      {
+        "type": "text",
+        "field": "launcher_port",
+        "label": "Web 端口",
+        "initValue": "23077",
+        "rules": [
+          { "required": true, "message": "请输入端口号" },
+          { "pattern": "^[0-9]+$", "message": "请输入有效的端口号" }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "首次启动会拉取镜像（rakazo/app、rakazo/computer、postgres:16），耗时数分钟。装完打开页面注册的第一个账号是普通用户，不是服务器管理员。"
+      },
+      {
+        "type": "tips",
+        "helpText": "模型：注册后可在「设置 → 模型」里填 OpenRouter Key 或接入自建模型服务，不需要在安装时配置。"
+      }
+    ]
+  }
+]

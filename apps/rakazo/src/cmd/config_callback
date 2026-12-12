@@ -1,0 +1,17 @@
+#!/bin/bash
+# 设置变更后：重写 .env（端口可能变了）并重建 compose 项目
+source "$(dirname "$0")/common"
+
+prepare_dirs || true
+# 端口变了就必须重写 .env，先清掉再生成
+if ! grep -qx "RAKAZO_WEB_PORT=${WEB_PORT}" "$ENV_FILE" 2>/dev/null; then
+    rm -f "$ENV_FILE"
+fi
+write_env || { echo "写入 .env 失败：${ENV_FILE}" >"${TRIM_TEMP_LOGFILE}"; exit 1; }
+
+if "$(dirname "$0")/main" restart; then
+    echo "配置已更新（访问端口 ${WEB_PORT}）" >"${TRIM_TEMP_LOGFILE}"
+    exit 0
+fi
+echo "配置已保存，但服务重启失败，请查看 ${LOG_FILE}" >"${TRIM_TEMP_LOGFILE}"
+exit 1

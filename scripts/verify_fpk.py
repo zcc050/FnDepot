@@ -42,6 +42,16 @@ CMD_SCRIPTS = [
 errors: list[str] = []
 
 
+# 例外白名单：极少数上游设计上必须在容器里挂 docker.sock 去拉起子容器。
+# 只按应用名精确放行，且每条都要写明理由；其余应用一律照旧拦截。
+DOCKER_SOCK_ALLOW = {
+    "rakazo": (
+        "沙箱 supervisor 通过 docker.sock 在本机拉起 rakazo/computer 容器"
+        "（上游默认 SANDBOX_PROVIDER=docker）；去掉该挂载则本机沙箱不可用"
+    ),
+}
+
+
 def fail(msg: str) -> None:
     errors.append(msg)
 
@@ -230,11 +240,17 @@ def main(path: str) -> int:
                         service_block = code.split("\nnetworks:", 1)[0]
                         if not re.search(r"(?m)^\s{2}[A-Za-z0-9_.-]+:\s*$", service_block):
                             fail(f"docker-project[{pname}] 的 compose 没有 service 定义")
-                    for bad, why in (
+                    rules = [
                         (r"(?m)^\s*privileged:\s*true", "不得使用 privileged"),
                         (r"/var/run/docker\.sock", "不得挂载 docker.sock"),
                         (r"(?m)^\s*network_mode:\s*host", "不得使用 host 网络"),
-                    ):
+                    ]
+                    _app = man.get("appname", "")
+                    if _app in DOCKER_SOCK_ALLOW:
+                        rules = [r for r in rules if "docker.sock" not in r[1]]
+                        print(f"注意：{_app} 按白名单允许挂载 docker.sock（{DOCKER_SOCK_ALLOW[_app]}）",
+                              file=sys.stderr)
+                    for bad, why in rules:
                         if re.search(bad, code):
                             fail(f"docker-project[{pname}] 违反安全基线：{why}")
                     # 有 build 时必须有可用的 Dockerfile。没有 build 时允许
