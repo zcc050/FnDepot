@@ -1442,6 +1442,18 @@
               "size": 15781
             }
           }
+        },
+        "0.26.0-2": {
+          "changelog": "首次发布：跟进上游 0.26.0（compose tag v0.26.0）。以飞牛 docker 项目方式部署 api / worker / web / postgres / 沙箱 supervisor，数据与密钥落在应用数据目录；首次启动会拉取镜像并自行生成密钥。模型需在安装后在应用内配置。",
+          "updated_at": "2026-12-11T08:57:27Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/rakazo-v0.26.0-2/rakazo-0.26.0-2-x86.fpk",
+              "sha256": "9b8b121278862a0a18c69e9716a6359f91330461b0d4d9ff69cf1700d39d97b7",
+              "size": 16156
+            }
+          }
         }
       }
     }
