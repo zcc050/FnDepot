@@ -79,8 +79,14 @@ write_env() {
     local host public_url allowed
     host="$(detect_host)"
     public_url="${RAKAZO_PUBLIC_URL:-http://${host}:${WEB_PORT}}"
-    allowed="${host},${WEB_PORT:+}localhost,127.0.0.1,$(hostname 2>/dev/null)"
-    allowed="$(printf '%s' "$allowed" | tr -s ',' ',')"
+    # fnOS 的入口可能用 IP，也可能用设备名（hostname / hostname.local / FQDN），
+    # Vite preview 会拦掉不认识 Host，所以这些都列进去。
+    local hn fq
+    hn="$(hostname 2>/dev/null)"
+    fq="$(hostname -f 2>/dev/null)"
+    allowed="${host},${hn},${hn}.local,${fq},localhost,127.0.0.1"
+    allowed="$(printf '%s' "$allowed" | tr ',' '
+' | sed '/^$/d' | awk '!seen[$0]++' | paste -sd, -)"
     mkdir -p "$COMPOSE_DIR" || return 1
     if [ -f "$ENV_FILE" ] && grep -qx "RAKAZO_WEB_PORT=${WEB_PORT}" "$ENV_FILE" 2>/dev/null; then
         log_msg "保留现有 .env（端口 ${WEB_PORT} 未变）"

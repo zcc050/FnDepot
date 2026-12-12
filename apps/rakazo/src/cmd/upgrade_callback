@@ -2,8 +2,21 @@
 # 升级完成：数据目录与 .env 保留，不做删除
 source "$(dirname "$0")/common"
 
+ensure_started() {
+    # fnOS 在 .env 生成之前就把容器建好了，那时环境变量还是空的；
+    # 这里显式 up 一次，让 compose 按新 .env 重建容器并真正启动。
+    docker_ok || { install_log "WARN 找不到 docker 命令，跳过启动"; return 1; }
+    if compose up -d >>"${LOG_FILE}" 2>&1; then
+        install_log "容器已按 .env 重建并启动（端口 ${WEB_PORT}）"
+    else
+        install_log "WARN compose up 失败，请查看 ${LOG_FILE}"
+        return 1
+    fi
+}
+
 prepare_dirs || install_log "WARN 数据目录准备失败：${VAR_DIR}"
 write_env || install_log "WARN 写入 .env 失败：${ENV_FILE}"
+ensure_started || true
 install_log "升级完成：数据保留在 ${VAR_DIR}"
 echo "升级完成，数据与密钥已保留" >"${TRIM_TEMP_LOGFILE}"
 exit 0

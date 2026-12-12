@@ -1,5 +1,5 @@
 appname               = rakazo
-version               = 0.26.0-1
+version               = 0.26.0-2
 display_name          = Rakazo
 desc                  = 开源版 Grok Bot 替代品：自选模型与沙箱，Bot 跑在自己的 NAS 上
 platform              = x86
