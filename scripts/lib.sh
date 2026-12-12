@@ -36,8 +36,21 @@ fnpack_bin() {  # 打印固定版本 fnpack 的可执行路径（首次下载到
     [ -x "$bin" ] && printf '%s\n' "$bin"
 }
 
-gh_json() {  # gh_json <api-path>  (token optional)
+# 取 GitHub token：环境变量优先，其次 git credential store。
+# cron 里没有 GITHUB_TOKEN，匿名调用 api.github.com 会被限流成 403，
+# 直接表现为「取不到上游版本」——所以必须回落到 credential store。
+gh_token() {
     local tok="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+    if [ -z "$tok" ]; then
+        tok="$(printf 'protocol=https\nhost=github.com\n\n' \
+            | GIT_TERMINAL_PROMPT=0 git -C "${ROOT}" credential fill 2>/dev/null \
+            | sed -n 's/^password=//p' | head -1)"
+    fi
+    printf '%s' "$tok"
+}
+
+gh_json() {  # gh_json <api-path>  (token optional)
+    local tok; tok="$(gh_token)"
     if [ -n "${tok}" ]; then
         curl -fsSL --retry 3 --connect-timeout 30 -H "Authorization: Bearer ${tok}" -H "Accept: application/vnd.github+json" "https://api.github.com/$1"
     else
