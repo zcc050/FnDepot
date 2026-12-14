@@ -1514,6 +1514,54 @@
               "size": 16156
             }
           }
+        },
+        "0.30.0-2": {
+          "changelog": "首次发布：跟进上游 0.30.0（compose tag v0.30.0）。以飞牛 docker 项目方式部署 api / worker / web / postgres / 沙箱 supervisor，数据与密钥落在应用数据目录；首次启动会拉取镜像并自行生成密钥。模型需在安装后在应用内配置。",
+          "updated_at": "2026-12-14T10:28:42Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/rakazo-v0.30.0-2/rakazo-0.30.0-2-x86.fpk",
+              "sha256": "fd2dc73815fd7320c62cb544e304fb90c63d97980f0209477f0902fe81bf2b7c",
+              "size": 16163
+            }
+          }
+        }
+      }
+    },
+    "opc-agent": {
+      "display_name": "OPC Agent",
+      "desc": "纯本地 AI Agent：自带 Ollama 与 DeepBrain 长期记忆，对话、模型、记忆全部留在 NAS 上，不依赖任何云端账号",
+      "platform": [
+        "x86"
+      ],
+      "categories": [
+        "AI赋能"
+      ],
+      "icon_url": "./apps/opc-agent/ICON.PNG",
+      "preview_urls": [],
+      "readme_url": "./apps/opc-agent/README.md",
+      "bug_report_url": "https://github.com/zcc050/FnDepot/issues",
+      "maintainer": "Deepleaper",
+      "maintainer_url": "https://github.com/Deepleaper",
+      "distributor": "zcc050",
+      "distributor_url": "https://github.com/zcc050/FnDepot",
+      "run_as": "root",
+      "install_type": "root",
+      "is_docker": true,
+      "service_port": "23081",
+      "releases": {
+        "1.0.0-1": {
+          "changelog": "首次发布：跟进上游 1.0.0。ollama 0.40.22 + python:3.11-slim 装 opc-agent，首次启动装依赖并自动拉取 qwen2.5:3b；对话、模型与 DeepBrain 记忆全部落 NAS 本地，不依赖云端。",
+          "updated_at": "2026-05-07T07:42:10.889056Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/opc-agent-v1.0.0-1/opc-agent-1.0.0-1-x86.fpk",
+              "sha256": "c90de777239a9aa5cb5f9d37b75e79492dec6611740f2b7e772784f2f61b2467",
+              "size": 25544
+            }
+          }
         }
       }
     }
