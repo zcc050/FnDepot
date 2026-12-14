@@ -13,7 +13,7 @@ FPK=$(ls "${ROOT}/apps/${APP}/dist/${APP}"-*-x86.fpk 2>/dev/null | tail -1)
 [ -n "$FPK" ] || { echo "没有 ${APP} 的 x86 fpk" >&2; exit 1; }
 [ -x "$CHROME" ] || { echo "找不到 Chromium: $CHROME（可用 CHROME=... 覆盖）" >&2; exit 1; }
 
-W=$(mktemp -d /tmp/fnpreview.XXXXXX)
+W=$(mktemp -d "${TMPDIR:-/tmp}/fnpreview.XXXXXX")
 OUT="${ROOT}/apps/${APP}/Preview"
 mkdir -p "$OUT"
 cleanup() { TRIM_APPDEST="$W/dest" TRIM_PKGVAR="$W/var" TRIM_PKGHOME="$W/home" bash "$W/dest/cmd/main" stop >/dev/null 2>&1; rm -rf "$W"; }

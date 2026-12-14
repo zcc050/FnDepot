@@ -71,6 +71,21 @@ log "===== auto_update 开始 arch=${ARCH} dry=${DRY} publish=${PUBLISH} only=${
 
 cd "$ROOT" || exit 2
 
+# 构建临时目录（与 scripts/lib.sh 的 FNDEPOT_TMP 保持一致）：fnpack 会把整个 src 拷进去，
+# 所以放 /vol1/1000/fnos 而不是 /tmp —— /tmp 与 / 同分区，根分区紧张时构建必然 ENOSPC。
+TMP_ROOT="${FNDEPOT_TMP:-/vol1/1000/fnos/fndepot-tmp}"
+mkdir -p "$TMP_ROOT" 2>/dev/null || true
+export TMPDIR="$TMP_ROOT"
+
+# 打包/校验结束就清空临时内容；任何退出路径都清（含失败与 Ctrl-C），不留半截副本。
+fndepot_clean_tmp() {
+    [ -d "$TMP_ROOT" ] || return 0
+    find "$TMP_ROOT" -mindepth 1 -maxdepth 1 \
+        \( -name 'fnpack*' -o -name 'fnsmoke*' -o -name 'fnpreview*' \) \
+        -exec rm -rf {} + 2>/dev/null || true
+}
+trap 'fndepot_clean_tmp' EXIT
+
 # 工作区必须干净，否则自动提交会混进无关改动
 if [ "$PUBLISH" = "1" ] && [ "$DRY" = "0" ] && [ "$ALLOW_DIRTY" = "0" ]; then
     if [ -n "$(git status --porcelain)" ]; then
@@ -148,6 +163,17 @@ except Exception: print('')
     if [ "$DRY" = "1" ]; then
         log "  (dry-run) 需要构建 $app $up_ver"
         updated+=("$app:$up_ver")
+        continue
+    fi
+
+    # 空间预检：fnpack 需要约 2 份 src 体积的临时空间。余量不足就当场跳过，
+    # 别下载半小时、跑到一半才 ENOSPC（2026-12-14 就是这样连丢两轮）。
+    avail_mb=$(df -Pm "$TMP_ROOT" 2>/dev/null | awk 'NR==2{print $4}')
+    src_mb=$(du -sm "$ROOT/apps/$app/src" 2>/dev/null | awk '{print $1}')
+    need_mb=$(( (${src_mb:-512} + 512) * 2 ))
+    if [ -n "${avail_mb:-}" ] && [ "$avail_mb" -lt "$need_mb" ]; then
+        log "FAIL $app 临时空间不足（$TMP_ROOT 剩 ${avail_mb}MiB < 需要约 ${need_mb}MiB），跳过构建"
+        failed+=("$app:disk")
         continue
     fi
 

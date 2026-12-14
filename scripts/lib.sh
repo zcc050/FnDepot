@@ -24,6 +24,23 @@ cache_dir() { echo "${HOME}/.cache/fndepot/$1"; }
 FNPACK_VERSION="${FNPACK_VERSION:-1.2.3}"
 FNPACK_URL="${FNPACK_URL:-https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-linux-amd64}"
 
+# 构建临时目录：fnpack 会把整个 src 拷到临时目录再打包（ds-bot src 1.5G -> 数 GB 临时空间）。
+# 原来落在 /tmp，而 /tmp 与 / 同分区（63G）：根分区被别的进程吃掉余量时构建必然 ENOSPC
+# （2026-12-14 04:17 与 16:17 两轮全部 FAIL，整机重启清空 /tmp 后才自愈）。
+# 改到 /vol1/1000/fnos/fndepot-tmp（TB 级余量），打包结束即清理，不留副本。
+FNDEPOT_TMP="${FNDEPOT_TMP:-/vol1/1000/fnos/fndepot-tmp}"
+fndepot_tmpdir() { mkdir -p "$FNDEPOT_TMP" 2>/dev/null || true; printf '%s\n' "$FNDEPOT_TMP"; }
+
+# 清掉本工具产生的临时副本：一个 src 拷进去就是 0.6~1.5G，留着白占共享盘，下一轮还会再拷一份。
+# 只删 fnpack*/fnsmoke*/fnpreview* 前缀，不碰目录里的其它东西。
+fndepot_tmp_clean() {  # fndepot_tmp_clean [dir]
+    local d="${1:-$FNDEPOT_TMP}"
+    [ -d "$d" ] || return 0
+    find "$d" -mindepth 1 -maxdepth 1 \
+        \( -name 'fnpack*' -o -name 'fnsmoke*' -o -name 'fnpreview*' \) \
+        -exec rm -rf {} + 2>/dev/null || true
+}
+
 fnpack_bin() {  # 打印固定版本 fnpack 的可执行路径（首次下载到缓存），失败返回空
     local dir bin
     dir="$(cache_dir "fnpack-${FNPACK_VERSION}")"
@@ -142,7 +159,7 @@ download() {  # download <url> <dest-file>; cached, resumable, retried
             try_url="${GH_MIRROR:-https://gh-proxy.com/}${url}"
             echo "  改用镜像下载" >&2
         fi
-        if curl -fL --http1.1 --retry 2 --retry-all-errors --retry-delay 3 \
+        if curl -fsSL --http1.1 --retry 2 --retry-all-errors --retry-delay 3 \
                  --connect-timeout 20 --max-time 1800 -C - \
                  -o "$dest.part" "$try_url"; then
             mv "$dest.part" "$dest"
@@ -177,23 +194,30 @@ EOF
 fnpack_build() {  # fnpack_build <app> -> builds src, leaves <app>.fpk in src
     local app="$1"
     local src="${ROOT}/apps/$app/src"
+    local tdir; tdir="$(fndepot_tmpdir)"
     chmod 755 "${src}"/cmd/*
     rm -f "${src}/${app}.fpk"
     local fb; fb="$(fnpack_bin || true)"
     if [ -n "$fb" ]; then
-        echo "  fnpack build (pinned ${FNPACK_VERSION})"
-        ( cd "$src" && "$fb" build -d . ) | tail -2 || true
+        echo "  fnpack build (pinned ${FNPACK_VERSION}, tmp=${tdir})"
+        ( cd "$src" && TMPDIR="$tdir" "$fb" build -d . ) | tail -2 || true
     else
         echo "  WARN: pinned fnpack ${FNPACK_VERSION} unavailable; using system fnpack" >&2
-        ( cd "$src" && fnpack build -d . ) | tail -2 || true
+        ( cd "$src" && TMPDIR="$tdir" fnpack build -d . ) | tail -2 || true
     fi
     if [ ! -f "${src}/${app}.fpk" ]; then
         # 兜底：固定版本或系统 fnpack 未产出时，再用系统 fnpack --nosign 试一次
         # （内容与签名版一致，自定义源安装不受影响）。
         echo "  WARN: ${app}.fpk missing after build; retrying system fnpack --nosign" >&2
-        ( cd "$src" && fnpack build -d . --nosign ) | tail -2 || true
+        ( cd "$src" && TMPDIR="$tdir" fnpack build -d . --nosign ) | tail -2 || true
     fi
-    [ -f "${src}/${app}.fpk" ] || { echo "fnpack 没有产出 ${app}.fpk" >&2; exit 1; }
+    if [ ! -f "${src}/${app}.fpk" ]; then
+        echo "fnpack 没有产出 ${app}.fpk" >&2
+        fndepot_tmp_clean "$tdir"
+        exit 1
+    fi
+    # 成功路径同样清：临时副本和 fpk 差不多大，不清下一轮就没空间了
+    fndepot_tmp_clean "$tdir"
 }
 
 publish() {  # publish <app> <version> <changelog> <updated_at>

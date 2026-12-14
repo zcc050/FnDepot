@@ -8,7 +8,7 @@ PORT="${2:-18199}"
 FPK="${3:-$(ls -t "${ROOT}/apps/${APP}"/dist/"${APP}"-*-x86.fpk 2>/dev/null | head -1)}"
 [ -n "$FPK" ] && [ -f "$FPK" ] || { echo "没有找到 ${APP} 测试 FPK: $FPK" >&2; exit 1; }
 
-W=$(mktemp -d /tmp/fnsmoke.XXXXXX)
+W=$(mktemp -d "${TMPDIR:-/tmp}/fnsmoke.XXXXXX")
 trap 'TRIM_APPDEST=$W/dest TRIM_PKGVAR=$W/var TRIM_PKGHOME=$W/home bash $W/cmd/main stop >/dev/null 2>&1; rm -rf $W' EXIT
 mkdir -p "$W/dest" "$W/var" "$W/home"
 gzip -dc "$FPK" >"$W/package.tar" 2>/dev/null
