@@ -271,8 +271,37 @@ app_tag_filter() {  # app_tag_filter <app> -> 正则 或 空
     esac
 }
 
+# 只在 PyPI 发布、没有 GitHub Release 的上游（opc-agent 就是：仓库只有 tag，没有 release 资产）
+app_pypi_project() {  # app_pypi_project <app> -> PyPI 项目名
+    case "${1:-}" in
+        opc-agent) echo "opc-agent" ;;
+        *) return 1 ;;
+    esac
+}
+
+pypi_version() {  # pypi_version <project> -> "<version> <upload_time>"
+    curl -fsSL --retry 3 --connect-timeout 30 "https://pypi.org/pypi/$1/json" \
+      | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+ver = (d.get("info") or {}).get("version") or ""
+ts = ""
+for u in d.get("urls") or []:
+    if u.get("upload_time_iso_8601"):
+        ts = u["upload_time_iso_8601"]
+print(ver, ts)
+'
+}
+
 app_version() {  # app_version <app> -> "<version> <published_at> <tag>"
-    local app="${1:?app_version 需要 app}" repo tag pub
+    local app="${1:?app_version 需要 app}" repo tag pub project
+    if project="$(app_pypi_project "$app" 2>/dev/null)" && [ -n "${project:-}" ]; then
+        local pver pts
+        read -r pver pts <<<"$(pypi_version "$project" 2>/dev/null || true)"
+        [ -n "${pver:-}" ] || return 1
+        printf '%s %s %s\n' "$pver" "${pts:-}" "v${pver}"
+        return 0
+    fi
     repo="$(app_release_repo "$app")" || return 1
     local pat=""
     pat="$(app_tag_filter "$app" 2>/dev/null || true)"

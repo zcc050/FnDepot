@@ -1,0 +1,44 @@
+# 由 FnDepot apps/opc-agent/render_compose.py 生成，来源：https://github.com/Deepleaper/opc-agent
+# 上游形态是 PyPI 包（Python + FastAPI 的本地 Web UI）+ 外部 Ollama，没有官方镜像与 compose。
+# 这里按飞牛 docker 项目部署两个服务：
+#   ollama  官方镜像跑模型运行时，模型落 __VAR_DIR__/ollama
+#   opc     python:3.11-slim 里 pip 装 opc-agent，首次启动装依赖并后台拉默认模型
+# opc 用 network_mode: service:ollama 与 ollama 共享网络命名空间 —— 上游把 Ollama 地址
+# 写死成 http://localhost:11434（core/ollama.py），只有共享命名空间才不用改源码。
+# 端口映射挂在 ollama 上：opc 在同一个 netns 里监听 3000，映射到宿主 __PORT__。
+name: opc-agent
+
+services:
+  ollama:
+    image: ollama/ollama:__OLLAMA_TAG__
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: "10m"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - __VAR_DIR__/ollama:/root/.ollama
+    ports:
+      - "0.0.0.0:${OPC_WEB_PORT:-__PORT__}:3000"
+
+  opc:
+    image: python:3.11-slim
+    restart: unless-stopped
+    network_mode: "service:ollama"
+    depends_on:
+      - ollama
+    environment:
+      OPC_VERSION: "__OPC_VERSION__"
+      OPC_MODEL: "qwen2.5:3b"
+      OPC_AUTO_PULL: "1"
+      PIP_INDEX_URL: "https://pypi.tuna.tsinghua.edu.cn/simple"
+      PYTHONUNBUFFERED: "1"
+      HOME: "/root"
+    volumes:
+      - ./boot.sh:/boot.sh:ro
+      - __VAR_DIR__/tools:/tools
+      - __VAR_DIR__/opc:/root/.opc
+      - __VAR_DIR__/workspace:/workspace
+      - __VAR_DIR__/pip:/root/.cache/pip
+    working_dir: /workspace
+    command: ["sh", "/boot.sh"]

@@ -1,0 +1,86 @@
+#!/bin/bash
+# opc-agent 生命周期共用函数（飞牛 docker 项目形态：ollama + opc 两个服务）。
+# fnOS 调用 cmd/* 时导出：
+#   TRIM_APPDEST  安装目录   (/vol1/@appcenter/opc-agent)
+#   TRIM_PKGVAR   持久数据   (/vol1/@appdata/opc-agent)
+#   TRIM_PKGHOME  应用家目录 (/vol1/@apphome/opc-agent)
+#   TRIM_TEMP_LOGFILE  安装失败时展示给用户的内容
+# wizard 字段按字段名导出（如 $launcher_port）
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH}"
+
+APPNAME="opc-agent"
+DEFAULT_WEB_PORT=23081
+
+_resolve_trim_paths() {
+    local appdir="" vol=""
+    appdir="$(readlink -f "/var/apps/${APPNAME}/target" 2>/dev/null || true)"
+    [ -n "$appdir" ] || appdir="${TRIM_APPDEST:-}"
+    case "$appdir" in /vol[0-9]*/@appcenter/*) vol="$(printf '%s' "$appdir" | cut -d/ -f2)" ;; esac
+    if [ -z "$vol" ]; then
+        local v
+        for v in /vol[0-9]*; do
+            [ -d "${v}/@appcenter/${APPNAME}" ] && vol="${v#/}" && break
+        done
+    fi
+    [ -n "$vol" ] || vol="vol1"
+    : "${TRIM_APPDEST:=${appdir:-/${vol}/@appcenter/${APPNAME}}}"
+    : "${TRIM_PKGVAR:=/${vol}/@appdata/${APPNAME}}"
+    : "${TRIM_PKGHOME:=/${vol}/@apphome/${APPNAME}}"
+}
+_resolve_trim_paths
+
+CMD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# compose 项目目录：config/resource 里声明 path=app，即 <安装目录>/app
+COMPOSE_DIR="${TRIM_APPDEST}/app"
+COMPOSE_FILE="${COMPOSE_DIR}/docker-compose.yaml"
+ENV_FILE="${COMPOSE_DIR}/.env"
+
+# 对外端口：wizard 的 launcher_port 优先，其次 fnOS 分配的服务端口
+WEB_PORT="${launcher_port:-${TRIM_SERVICE_PORT:-$DEFAULT_WEB_PORT}}"
+
+# /var/apps/<app>/var 是 /volN/@appdata/<app> 的软链，compose 里用这个绝对路径
+VAR_DIR="/var/apps/${APPNAME}/var"
+LOG_DIR="${TRIM_PKGVAR}/logs"
+LOG_FILE="${LOG_DIR}/${APPNAME}.log"
+
+# compose 用到的宿主目录（与 compose.yaml.in 里的挂载一一对应）
+DATA_DIRS="ollama opc workspace tools pip"
+
+log_msg() { mkdir -p "$LOG_DIR"; printf '%s %s\n' "$(date '+%F %T')" "$*" >>"${LOG_FILE}" 2>/dev/null; }
+install_log() { log_msg "$*"; printf '%s\n' "$*"; }
+
+port_in_use() {
+    [ -z "${1:-}" ] && return 1
+    (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && { exec 3>&- 3<&-; return 0; }
+    return 1
+}
+
+docker_ok() { command -v docker >/dev/null 2>&1; }
+
+compose() {
+    local f="$COMPOSE_FILE"
+    [ -f "$f" ] || return 1
+    [ -f "$ENV_FILE" ] && set -a && . "$ENV_FILE" && set +a
+    ( cd "$COMPOSE_DIR" && docker compose -f "$f" --env-file "$ENV_FILE" "$@" )
+}
+
+prepare_dirs() {
+    local d
+    mkdir -p "$LOG_DIR" || return 1
+    for d in $DATA_DIRS; do
+        mkdir -p "${VAR_DIR}/${d}" || return 1
+    done
+    # 会话库与记忆库里有聊天内容，只给运行账号读
+    chmod 700 "${VAR_DIR}/opc" 2>/dev/null || true
+    return 0
+}
+
+write_env() {
+    mkdir -p "$COMPOSE_DIR" || return 1
+    cat >"${ENV_FILE}" <<EOF
+OPC_WEB_PORT=${WEB_PORT}
+EOF
+    chmod 600 "${ENV_FILE}" 2>/dev/null || true
+    return 0
+}
