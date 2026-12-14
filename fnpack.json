@@ -1562,6 +1562,18 @@
               "size": 25544
             }
           }
+        },
+        "1.0.0-2": {
+          "changelog": "首次发布：跟进上游 1.0.0。ollama 0.40.22 + python:3.11-slim 装 opc-agent，首次启动装依赖并自动拉取 qwen2.5:3b；对话、模型与 DeepBrain 记忆全部落 NAS 本地，不依赖云端。",
+          "updated_at": "2026-05-07T07:42:10.889056Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/opc-agent-v1.0.0-2/opc-agent-1.0.0-2-x86.fpk",
+              "sha256": "6b124f9a93fa11c7e67c0b2ef3251266b41a9ba8f74fc0ea5a89a1e7b3447a4e",
+              "size": 25620
+            }
+          }
         }
       }
     }
