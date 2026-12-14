@@ -20,6 +20,9 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# GitHub 出口：优先本机代理（实测 1.3s vs 直连 165s 超时），探测不通自动退回直连。
+# 必须在这里 source：下面 log 那一行要打印出口状态。
+. "$ROOT/scripts/net_env.sh"
 LIB="${ROOT}/scripts/lib.sh"
 STATE_DIR="${ROOT}/.auto-update"
 mkdir -p "$STATE_DIR"
@@ -67,7 +70,7 @@ push_retry() {
     return 1
 }
 
-log "===== auto_update 开始 arch=${ARCH} dry=${DRY} publish=${PUBLISH} only=${ONLY:-all}"
+log "===== auto_update 开始 arch=${ARCH} dry=${DRY} publish=${PUBLISH} only=${ONLY:-all} proxy=${FNDEPOT_PROXY:-直连}"
 
 cd "$ROOT" || exit 2
 

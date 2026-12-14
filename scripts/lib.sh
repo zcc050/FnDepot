@@ -3,6 +3,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/net_env.sh
+. "${ROOT}/scripts/net_env.sh"
 
 parse_arch() {  # parse_arch "$@" -> sets ARCH (x86 default, --arch arm)
     ARCH=x86
@@ -127,6 +129,7 @@ gh_api_download() {
                    --allow-overwrite=true --auto-file-renaming=false --continue=true
                    --file-allocation=none --summary-interval=0 --console-log-level=warn
                    -d "$dir" -o "$base")
+    [ -n "${FNDEPOT_PROXY:-}" ] && args+=(--all-proxy="$FNDEPOT_PROXY")
     [ -n "$tok" ] && args+=(--header="Authorization: Bearer $tok")
     args+=(--header="Accept: application/octet-stream")
     [ -n "$digest" ] && args+=(--check-integrity=true "--checksum=sha-256=${digest#sha256:}")
