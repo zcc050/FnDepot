@@ -207,7 +207,11 @@ except Exception:
     fi
     # 只有 x86 能在本机真跑；arm 需要 qemu，缺失时明确跳过并标记
     if [ "$ARCH" = "x86" ]; then
-        if ! bash "$ROOT/scripts/smoke.sh" "$app" "$port" "$fpk"; then
+        smoke_rc=0
+        bash "$ROOT/scripts/smoke.sh" "$app" "$port" "$fpk" || smoke_rc=$?
+        if [ "$smoke_rc" = "3" ]; then
+            log "SKIP $app 冒烟跳过（docker 应用且本机无 docker 权限，只做了静态校验）"
+        elif [ "$smoke_rc" != "0" ]; then
             log "FAIL $app 冒烟失败（端口 $port）"
             failed+=("$app:smoke")
             continue

@@ -9,7 +9,9 @@ FPK="${3:-$(ls -t "${ROOT}/apps/${APP}"/dist/"${APP}"-*-x86.fpk 2>/dev/null | he
 [ -n "$FPK" ] && [ -f "$FPK" ] || { echo "没有找到 ${APP} 测试 FPK: $FPK" >&2; exit 1; }
 
 W=$(mktemp -d "${TMPDIR:-/tmp}/fnsmoke.XXXXXX")
-trap 'TRIM_APPDEST=$W/dest TRIM_PKGVAR=$W/var TRIM_PKGHOME=$W/home bash $W/cmd/main stop >/dev/null 2>&1; rm -rf $W' EXIT
+# 保留原退出码：stop 在沙箱里必然失败（没有 docker 权限），不这样做会把 exit 3(SKIP)
+# 改写成 1(FAIL)，docker 应用就永远发不出去。
+trap 'rc=$?; TRIM_APPDEST=$W/dest TRIM_PKGVAR=$W/var TRIM_PKGHOME=$W/home bash $W/cmd/main stop >/dev/null 2>&1 || true; rm -rf $W || true; exit $rc' EXIT
 mkdir -p "$W/dest" "$W/var" "$W/home"
 gzip -dc "$FPK" >"$W/package.tar" 2>/dev/null
 tar -xf "$W/package.tar" -C "$W"
@@ -26,8 +28,50 @@ export TRIM_TEMP_LOGFILE="$W/installer.log"
 # ds-bot 的 launcher 默认绑 LAN IP（dsh 拒绝 0.0.0.0），沙箱里改用 127.0.0.1 才能探测。
 [ "$APP" = "ds-bot" ] && export DSBOT_BIND=127.0.0.1
 echo "== ${APP} $(basename "$FPK") port ${PORT}"
+
+# docker 应用（config/resource 声明 docker-project）需要真的起容器才算测过；
+# 本机沙箱常常没有 docker 权限，那就只做静态断言并 exit 3 ——
+# 让调用方记 SKIP，而不是假装 PASS（也避免所有 docker 应用永远发不出去）。
+IS_DOCKER=0
+grep -q '"docker-project"' "$W/dest/config/resource" 2>/dev/null && IS_DOCKER=1
+DOCKER_READY=0
+if [ "$IS_DOCKER" = "1" ] && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    DOCKER_READY=1
+fi
 bash "$CMD/install_init" >/dev/null 2>&1 || { echo "FAIL install_init"; exit 1; }
 bash "$CMD/install_callback" >/dev/null 2>&1 || { echo "FAIL install_callback"; exit 1; }
+
+if [ "$IS_DOCKER" = "1" ] && [ "$DOCKER_READY" = "0" ]; then
+    echo "== SKIP container start：docker daemon 不可用（沙箱无权限），改做静态校验"
+    compose_file="$W/dest/app/docker-compose.yaml"
+    [ -f "$compose_file" ] || { echo "FAIL 缺 app/docker-compose.yaml"; exit 1; }
+    if command -v docker >/dev/null 2>&1; then
+        docker compose -f "$compose_file" config --quiet >/dev/null 2>&1 \
+            || { echo "FAIL compose 解析失败"; docker compose -f "$compose_file" config 2>&1 | tail -5; exit 1; }
+        echo "== compose 解析通过"
+    else
+        echo "== 跳过 compose 解析（没有 docker CLI）"
+    fi
+    if grep -qE '^[[:space:]]*-[[:space:]]*\./boot(\.sh)?:' "$compose_file" 2>/dev/null; then
+        boot="$W/dest/app/boot.sh"
+        [ -f "$boot" ] || { echo "FAIL compose 引用了 ./boot.sh，但包里没有 app/boot.sh"; exit 1; }
+        sh -n "$boot" || { echo "FAIL boot.sh 语法错误"; exit 1; }
+        echo "== boot.sh 语法通过"
+    else
+        echo "== compose 未引用 boot.sh，跳过"
+    fi
+    for f in "$CMD"/*; do
+        case "$(basename "$f")" in
+            common|main|install_init|install_callback|config_init|config_callback|uninstall_init|uninstall_callback|upgrade_init|upgrade_callback)
+                bash -n "$f" || { echo "FAIL $(basename "$f") 语法错误"; exit 1; } ;;
+        esac
+    done
+    echo "== cmd/* 语法通过"
+    # 数据目录由 install_init 校验过了（它失败这里根本到不了），不再重复断言：
+    # 各应用的目录布局不同，写死某个子目录名只会把别的应用判红。
+    echo "== SKIP 冒烟结论：本机无 docker 权限，容器未启动；需真机安装验证"
+    exit 3
+fi
 
 bash "$CMD/main" start || { echo "FAIL start"; tail -20 "$W/var/logs/${APP}.log"; exit 1; }
 if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" != "127.0.0.1" ]; then

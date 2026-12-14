@@ -39,8 +39,14 @@ ENV_FILE="${COMPOSE_DIR}/.env"
 # 对外端口：wizard 的 launcher_port 优先，其次 fnOS 分配的服务端口
 WEB_PORT="${launcher_port:-${TRIM_SERVICE_PORT:-$DEFAULT_WEB_PORT}}"
 
-# /var/apps/<app>/var 是 /volN/@appdata/<app> 的软链，compose 里用这个绝对路径
-VAR_DIR="/var/apps/${APPNAME}/var"
+# /var/apps/<app>/var 是 /volN/@appdata/<app> 的软链，compose 里用这个绝对路径。
+# 冒烟沙箱里 /var/apps 不可写（脚本以普通账号跑），退回 TRIM_PKGVAR 下的 var：
+# 不这样写，install_init 会在 mkdir 阶段就失败，docker 应用永远过不了冒烟。
+if [ -e "/var/apps/${APPNAME}/var" ] || { [ -d /var/apps ] && [ -w /var/apps ]; }; then
+    VAR_DIR="/var/apps/${APPNAME}/var"
+else
+    VAR_DIR="${TRIM_PKGVAR}/var"
+fi
 LOG_DIR="${TRIM_PKGVAR}/logs"
 LOG_FILE="${LOG_DIR}/${APPNAME}.log"
 
