@@ -90,6 +90,8 @@ python3 scripts/api_publish.py index -m "chore(index): <app> <ver>"
 
 1. `cp -a template apps/<新应用>`，改 `app.json`（appname/upstream/service_port/pkg_revision）。
 2. 在 `scripts/lib.sh` 的 `app_release_repo()` 加一行上游映射（版本唯一事实源就在这）。
+   上游只在 **PyPI** 发布、仓库没有 Release（如 `opc-agent`）时，改在 `app_pypi_project()`
+   加一行映射：`app_version()` 会优先走 PyPI JSON 取版本。
 3. 写 `build.sh`（照现有应用，记住 `parse_arch` → `app_version` → `pkg_version` → 铺 runtime → `fnpack_build` → `publish`）。
 4. `wizard/install` 要有 `launcher_port` 字段；`app/ui/config` 的 key 必须是 `<appname>.Application`。
 5. 跑第 3 节 0–5 步。
