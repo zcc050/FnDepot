@@ -35,7 +35,8 @@ services:
       PYTHONUNBUFFERED: "1"
       HOME: "/root"
     volumes:
-      - ./boot.sh:/boot.sh:ro
+      # 用绝对路径：飞牛拉起 compose 时工作目录不一定是 app 目录，相对路径会挂到别处
+      - /var/apps/opc-agent/target/app/boot.sh:/boot.sh:ro
       - __VAR_DIR__/tools:/tools
       - __VAR_DIR__/opc:/root/.opc
       - __VAR_DIR__/workspace:/workspace

@@ -52,7 +52,7 @@ if [ "$IS_DOCKER" = "1" ] && [ "$DOCKER_READY" = "0" ]; then
     else
         echo "== 跳过 compose 解析（没有 docker CLI）"
     fi
-    if grep -qE '^[[:space:]]*-[[:space:]]*\./boot(\.sh)?:' "$compose_file" 2>/dev/null; then
+    if grep -q 'boot\.sh' "$compose_file" 2>/dev/null; then
         boot="$W/dest/app/boot.sh"
         [ -f "$boot" ] || { echo "FAIL compose 引用了 ./boot.sh，但包里没有 app/boot.sh"; exit 1; }
         sh -n "$boot" || { echo "FAIL boot.sh 语法错误"; exit 1; }

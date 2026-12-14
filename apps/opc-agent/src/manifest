@@ -1,5 +1,5 @@
 appname               = opc-agent
-version               = 1.0.0-1
+version               = 1.0.0-2
 display_name          = OPC Agent
 desc                  = 纯本地 AI Agent：自带 Ollama 与 DeepBrain 长期记忆，对话与记忆全部留在 NAS 上
 platform              = x86
