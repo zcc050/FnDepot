@@ -272,9 +272,8 @@ app_tag_filter() {  # app_tag_filter <app> -> 正则 或 空
 }
 
 # 只在 PyPI 发布、没有 GitHub Release 的上游（opc-agent 就是：仓库只有 tag，没有 release 资产）
-app_pypi_project() {  # app_pypi_project <app> -> PyPI 项目名
+app_pypi_project() {  # app_pypi_project <app> -> PyPI 项目名（目前没有应用走这条路）
     case "${1:-}" in
-        opc-agent) echo "opc-agent" ;;
         *) return 1 ;;
     esac
 }
