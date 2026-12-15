@@ -255,6 +255,7 @@ app_release_repo() {  # app_release_repo <app> -> owner/repo
         antumi)      echo "flyhero/antumi" ;;
         agenthub)    echo "zcc050/agenthub" ;;
         codexhost)   echo "BytePioneer-AI/codex-host" ;;
+        opc-agent)   echo "catex-lab/opc-agent" ;;
         *) return 1 ;;
     esac
 }

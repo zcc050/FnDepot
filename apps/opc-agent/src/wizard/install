@@ -1,0 +1,35 @@
+[
+  {
+    "stepTitle": "OPC Agent 配置",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "网页访问端口，应用中心入口用这个端口打开；修改后会自动重启服务。"
+      },
+      {
+        "type": "text",
+        "field": "launcher_port",
+        "label": "Web 端口",
+        "initValue": "23081",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入端口号"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "请输入有效的端口号"
+          }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "这是把 Electron 桌面版改成 Web 的版本：服务只绑 127.0.0.1，前面加一层反代对应用中心开放。包内自带 Node 22 与依赖，装完不用联网。"
+      },
+      {
+        "type": "tips",
+        "helpText": "它本身不含模型：只把你 NAS 上已经装好的 Agent CLI（Claude Code / Codex / Gemini 等）收进通讯录。一个都没装时，打开会是空通讯录。"
+      }
+    ]
+  }
+]

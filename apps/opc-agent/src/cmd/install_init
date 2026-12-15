@@ -1,0 +1,14 @@
+#!/bin/bash
+# 文件拷贝前运行：端口被占就尽早失败
+source "$(dirname "$0")/common"
+
+if port_in_use "$WEB_PORT" || port_in_use "$API_PORT"; then
+    echo "端口 ${WEB_PORT}（或内部端口 ${API_PORT}）已被占用，请换一个端口后重试" >"${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+mkdir -p "$DATA_DIR" "$LOG_DIR" || {
+    echo "创建数据目录失败：${DATA_DIR}" >"${TRIM_TEMP_LOGFILE}"
+    exit 1
+}
+echo "端口检测通过" >"${TRIM_TEMP_LOGFILE}"
+exit 0

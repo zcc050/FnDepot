@@ -9,3 +9,11 @@ __pycache__/
 
 # 自动更新流水线的运行态（日志/锁/状态）
 .auto-update/
+
+# opc-agent：构建期从上游装/编译出来的内容不进 git（1.4GB）
+apps/*/src/app/node_modules/
+apps/*/src/app/runtime/
+apps/*/src/app/dist/
+apps/*/src/app/server.cjs
+apps/*/src/app/start.cjs
+apps/*/src/app/proxy.mjs
