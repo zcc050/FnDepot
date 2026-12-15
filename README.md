@@ -17,8 +17,8 @@
 
 | 应用 | 上游 | 版本 | 端口 | 说明 |
 |---|---|---|---|---|
-| `magpie` | [yetone/magpie](https://github.com/yetone/magpie) | 0.1.6343-3 | 3430 | 给 Claude Code / Codex 等 Agent 统一换模型、走本地网关 |
-| `alma` | [yetone/alma-releases](https://github.com/yetone/alma-releases) | 0.4.2642-2 | 23001 | Alma headless，支持浏览器与手机 App |
+| `magpie` | [yetone/magpie](https://github.com/yetone/magpie) | 0.1.6467-3 | 3430 | 给 Claude Code / Codex 等 Agent 统一换模型、走本地网关 |
+| `alma` | [yetone/alma-releases](https://github.com/yetone/alma-releases) | 0.4.2713-2 | 23001 | Alma headless，支持浏览器与手机 App |
 | `ds-bot` | [Fei-Craft/DS-Bot](https://github.com/Fei-Craft/DS-Bot) | 0.4.12 | 13080 | 长期 Bot 会话、协作与工具调用 |
 | `agenthub` | [zcc050/agenthub](https://github.com/zcc050/agenthub) | 0.13.0-1 | 4700 | 多 Harness 智能体工作台：npm CLI 后台多开、第三方 API、委派图、插件、手机 PWA |
 | `rakazo` | [elie222/rakazo](https://github.com/elie222/rakazo) | 0.30.0-2 | 23077 | 开源版 Grok Bot 替代品：自选模型与沙箱，docker 项目部署 |

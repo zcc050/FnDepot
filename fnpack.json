@@ -4,7 +4,7 @@
     "name": "zcc050 的飞牛应用源",
     "author": "zcc050",
     "homepage": "https://github.com/zcc050/FnDepot",
-    "description": "自打包的飞牛 fnOS 第三方应用：magpie、Ekko Studio、T3 Code。"
+    "description": "自打包的飞牛 fnOS 第三方应用源（当前维护：magpie、alma、ds-bot、agenthub、rakazo、opc-agent）。"
   },
   "apps": {
     "magpie": {

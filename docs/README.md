@@ -1,8 +1,9 @@
-# docs
+# 文档索引
 
-- `t3code-ui-texts.txt` —— 从上游 `apps/web/src/**/*.tsx` 提取的全部界面文案（2099 条），
-  用于扩充 `apps/t3code/src/cmd/zh-CN.json` 汉化词表。提取方式是扫 JSX 文本节点与
-  `title` / `placeholder` / `aria-label` / `label` / `alt` / `description` 属性。
+| 文件 | 内容 |
+| --- | --- |
+| [`MAINTAINING.md`](MAINTAINING.md) | 维护手册：目录与角色、版本号规则、一次发版的标准动作、构建机限制、**各应用特有点（踩过的坑）**、新增一个应用 |
+| [`PACKAGING.md`](PACKAGING.md) | `.fpk` 安装包的格式契约（manifest 字段、cmd 生命周期脚本、`config/resource` 的 docker-project 声明、目录布局）；`scripts/verify_fpk.py` 就是按它逐条校验 |
+| [`t3code-ui-texts.txt`](t3code-ui-texts.txt) | 历史材料：t3code（已下线）汉化词表用的界面文案提取结果，仅作参考 |
 
-  扩充流程：挑出想要的英文条目 → 在 `zh-CN.json` 里加 `"English": "中文"` →
-  `bash apps/t3code/build.sh --arch x86`。补丁在应用启动时自动套用，无需手动改前端。
+仓库根的 [`README.md`](../README.md) 面向使用者：源地址、应用清单（以 `fnpack.json` 为准）、安装与升级。

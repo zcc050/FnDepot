@@ -55,8 +55,6 @@ def main() -> int:
     index["source_info"].setdefault("author", args.owner)
     index["source_info"].setdefault(
         "homepage", f"https://github.com/{args.owner}/{args.repo}")
-    index["source_info"].setdefault(
-        "description", "自打包的飞牛 fnOS 第三方应用：magpie、Ekko Studio、T3 Code。")
 
     apps_dir = os.path.join(ROOT, "apps")
     # 应用目录被删掉后，索引里不能留悬空条目（历史版本只在仓库历史里可追溯）
@@ -142,6 +140,19 @@ def main() -> int:
             base = ver.rsplit("-", 1)[0]
             if base != ver and base in rels:
                 del rels[base]
+
+    # 描述里的应用清单跟着索引自动生成，避免手写文案随应用增减过期
+
+    index["source_info"]["description"] = (
+
+        "自打包的飞牛 fnOS 第三方应用源（当前维护："
+
+        + "、".join(index["apps"].keys())
+
+        + "）。"
+
+    )
+
 
     text = json.dumps(index, ensure_ascii=False, indent=2) + "\n"
     if problems:
