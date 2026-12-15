@@ -158,10 +158,15 @@ download() {  # download <url> <dest-file>; cached, resumable, retried
     local try_url
     for i in 1 2 3 4 5; do
         try_url="$url"
-        if [ "$i" -ge 3 ] && [ -n "${GH_MIRROR:-https://gh-proxy.com/}" ]; then
-            try_url="${GH_MIRROR:-https://gh-proxy.com/}${url}"
-            echo "  改用镜像下载" >&2
-        fi
+        # 只有 github.com 的地址才走 gh-proxy 镜像；给 nodejs.org 之类拼前缀只会 404
+        case "$url" in
+            https://github.com/*)
+                if [ "$i" -ge 3 ] && [ -n "${GH_MIRROR:-https://gh-proxy.com/}" ]; then
+                    try_url="${GH_MIRROR:-https://gh-proxy.com/}${url}"
+                    echo "  改用镜像下载" >&2
+                fi
+                ;;
+        esac
         if curl -fsSL --http1.1 --retry 2 --retry-all-errors --retry-delay 3 \
                  --connect-timeout 20 --max-time 1800 -C - \
                  -o "$dest.part" "$try_url"; then

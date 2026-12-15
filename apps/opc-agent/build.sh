@@ -28,6 +28,8 @@ TGZ="${CACHE}/opc-agent-${VER}.tar.gz"
 NODE_TGZ="${CACHE}/node-v${NODE_VER}-linux-x64.tar.gz"
 
 echo "opc-agent ${VER} (${ARCH}) -> package ${PKG_VER}  [node ${NODE_VER}, port ${PORT}]"
+# 本机 7890 代理对 github 有效，但对 nodejs.org / npmmirror 反而是 SSL 断连：
+# GitHub 相关保留代理，npm 与 node 下载显式 env -u 掉代理变量。
 
 if [ "${SKIP_BUILD:-0}" = "1" ] && [ -f "${SRC}/app/server.cjs" ] && [ -x "${SRC}/app/runtime/bin/node" ]; then
     echo "  复用已组装的 src/app（SKIP_BUILD=1）"
@@ -42,7 +44,7 @@ else
 
     # 2) 构建期依赖（vite / esbuild）——注意 NODE_ENV=production 会让 npm 跳过 devDeps
     if [ ! -d "${WORK}/node_modules" ] || [ "${FORCE_NPM:-0}" = "1" ]; then
-        ( cd "$WORK" && NODE_ENV=development npm ci --ignore-scripts --include=dev --no-audit --no-fund ) \
+        ( cd "$WORK" && env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY NODE_ENV=development npm ci --ignore-scripts --include=dev --no-audit --no-fund ) \
             || { echo "构建期依赖安装失败" >&2; exit 1; }
     fi
 
@@ -62,7 +64,7 @@ else
     cp "${WORK}/package.json" "${WORK}/package-lock.json" "${SRC}/app/"
     if [ ! -d "${SRC}/app/node_modules" ] || [ "${FORCE_NPM:-0}" = "1" ]; then
         rm -rf "${SRC}/app/node_modules"
-        ( cd "${SRC}/app" && NODE_ENV=production npm ci --omit=dev --ignore-scripts --no-audit --no-fund ) \
+        ( cd "${SRC}/app" && env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY NODE_ENV=production npm ci --omit=dev --ignore-scripts --no-audit --no-fund ) \
             || { echo "运行时依赖安装失败" >&2; exit 1; }
     fi
     # 飞牛是 glibc 发行版，musl 版 Claude CLI（约 390MB）永远用不到
@@ -78,7 +80,7 @@ else
 
     # 7) 包内 node 运行时（必须放 app/ 下：fnpack 只把 app/ 的内容装到安装根）
     if [ ! -f "$NODE_TGZ" ]; then
-        download "https://nodejs.org/dist/v${NODE_VER}/node-v${NODE_VER}-linux-x64.tar.gz" "$NODE_TGZ"
+        env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY NO_PROXY="*" download "https://nodejs.org/dist/v${NODE_VER}/node-v${NODE_VER}-linux-x64.tar.gz" "$NODE_TGZ"
     fi
     rm -rf "${SRC}/app/runtime"
     mkdir -p "${SRC}/app/runtime"
