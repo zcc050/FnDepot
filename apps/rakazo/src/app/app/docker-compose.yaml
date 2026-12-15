@@ -1,6 +1,6 @@
 # 由 FnDepot apps/rakazo/patch_compose.py 生成，来源：
-#   https://github.com/elie222/rakazo/blob/v0.26.0/infra/compose/docker-compose.standalone.yml
-# 改动：命名卷换成 /var/apps/rakazo/var/<name> 宿主目录；镜像 tag 钉到 v0.26.0；
+#   https://github.com/elie222/rakazo/blob/v0.30.0/infra/compose/docker-compose.standalone.yml
+# 改动：命名卷换成 /var/apps/rakazo/var/<name> 宿主目录；镜像 tag 钉到 v0.30.0；
 #       web 端口默认 23077（0.0.0.0）。其余行与上游一致。
 # Generated from docker-compose.images.yml and docker-compose.standalone.overlay.yml by
 # `node infra/compose/build-standalone.mjs`. Do not edit.
@@ -40,7 +40,7 @@ services:
       secrets:
         condition: service_completed_successfully
   computer:
-    image: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/elie222/rakazo/computer}:${RAKAZO_COMPUTER_IMAGE_TAG:-v0.26.0}
+    image: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/elie222/rakazo/computer}:${RAKAZO_COMPUTER_IMAGE_TAG:-v0.30.0}
     pull_policy: missing
     command:
       - "true"
@@ -69,7 +69,7 @@ services:
     volumes:
       - /var/apps/rakazo/var/appdata:/data
   supervisor:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.26.0}
+    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.30.0}
     restart: unless-stopped
     command:
       - pnpm
@@ -89,7 +89,7 @@ services:
       SUPERVISOR_HOST: 0.0.0.0
       SUPERVISOR_PORT: "7091"
       DOCKER_SOCKET: /var/run/docker.sock
-      RAKAZO_COMPUTER_IMAGE: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/elie222/rakazo/computer}:${RAKAZO_COMPUTER_IMAGE_TAG:-v0.26.0}
+      RAKAZO_COMPUTER_IMAGE: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/elie222/rakazo/computer}:${RAKAZO_COMPUTER_IMAGE_TAG:-v0.30.0}
       RAKAZO_COMPUTER_MEMORY: ${RAKAZO_COMPUTER_MEMORY:-2g}
       RAKAZO_COMPUTER_SWAP: ${RAKAZO_COMPUTER_SWAP:-0}
       RAKAZO_COMPUTER_CPUS: ${RAKAZO_COMPUTER_CPUS:-2}
@@ -142,7 +142,7 @@ services:
       - /run/rakazo-secrets/start
       - docker-entrypoint.sh
   migrate:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.26.0}
+    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.30.0}
     working_dir: /app/apps/api
     command:
       - pnpm
@@ -171,7 +171,7 @@ services:
     volumes:
       - /var/apps/rakazo/var/secrets-migrate:/run/rakazo-secrets:ro
   api:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.26.0}
+    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.30.0}
     restart: unless-stopped
     working_dir: /app/apps/api
     command:
@@ -363,6 +363,7 @@ services:
       PAID_SERVICES_API_KEY:
       PAID_SERVICES_BASE_URL:
       CREDENTIAL_PROXY_PROVIDER:
+      CREDENTIAL_PROXY_ALLOW_INSECURE_HTTP:
       CREDENTIAL_PROXY_BASE_URL:
       AI_GATEWAY_API_KEY:
       ANTHROPIC_AUTH_TOKEN:
@@ -451,6 +452,7 @@ services:
       BOXD_API_KEY:
       BOXD_ORG:
       INSTABOX_API_KEY:
+      INTEGRATIONS_CATALOG_URL:
       DIGITALOCEAN_TOKEN:
       RAILWAY_API_TOKEN:
       RAILWAY_ENVIRONMENT_ID:
@@ -604,7 +606,6 @@ services:
       STRIPE_PRICE_ID:
       DUB_API_KEY:
       CRISP_WEBSITE_ID:
-      INTEGRATIONS_CATALOG_URL:
       PLUGIN_SHARE_CARDS_URL:
       TEAM_CHAT_BOT_ID:
       SLACK_RAKAZO_BOT_ID:
@@ -653,7 +654,7 @@ services:
       - /run/rakazo-secrets/start
       - docker-entrypoint.sh
   worker:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.26.0}
+    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.30.0}
     restart: unless-stopped
     working_dir: /app/apps/worker
     command:
@@ -856,6 +857,7 @@ services:
       PAID_SERVICES_API_KEY:
       PAID_SERVICES_BASE_URL:
       CREDENTIAL_PROXY_PROVIDER:
+      CREDENTIAL_PROXY_ALLOW_INSECURE_HTTP:
       CREDENTIAL_PROXY_BASE_URL:
       AI_GATEWAY_API_KEY:
       ANTHROPIC_AUTH_TOKEN:
@@ -944,6 +946,7 @@ services:
       BOXD_API_KEY:
       BOXD_ORG:
       INSTABOX_API_KEY:
+      INTEGRATIONS_CATALOG_URL:
       DIGITALOCEAN_TOKEN:
       RAILWAY_API_TOKEN:
       RAILWAY_ENVIRONMENT_ID:
@@ -1077,7 +1080,7 @@ services:
       - /run/rakazo-secrets/start
       - docker-entrypoint.sh
   web:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.26.0}
+    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-v0.30.0}
     restart: unless-stopped
     working_dir: /app/apps/web
     command:
@@ -1104,7 +1107,7 @@ services:
       RAKAZO_HOST: ${RAKAZO_HOST:-localhost}
       RAKAZO_ALLOWED_HOSTS: ${RAKAZO_ALLOWED_HOSTS:-}
       RAKAZO_DESKTOP_STACK_TOKEN: ${RAKAZO_DESKTOP_STACK_TOKEN:-}
-      RAKAZO_IMAGE_TAG: ${RAKAZO_IMAGE_TAG:-v0.26.0}
+      RAKAZO_IMAGE_TAG: ${RAKAZO_IMAGE_TAG:-v0.30.0}
       SCREEN_PROXY_SECRET: ${SCREEN_PROXY_SECRET:-}
       RAKAZO_CSP_SCRIPT_SRC: ${RAKAZO_CSP_SCRIPT_SRC:-}
       RAKAZO_CSP_CONNECT_SRC: ${RAKAZO_CSP_CONNECT_SRC:-}

@@ -1546,8 +1546,8 @@
           "packages": {
             "x86": {
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/rakazo-v0.30.0-2/rakazo-0.30.0-2-x86.fpk",
-              "sha256": "fd2dc73815fd7320c62cb544e304fb90c63d97980f0209477f0902fe81bf2b7c",
-              "size": 16163
+              "sha256": "505d7c9d4272f26cf46364456dae26d49f1822dfc7e8b5be6468d590032265d5",
+              "size": 16119
             }
           }
         }
