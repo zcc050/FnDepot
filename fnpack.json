@@ -1586,6 +1586,18 @@
               "size": 514310113
             }
           }
+        },
+        "1.0.29-2": {
+          "changelog": "跟进上游 1.0.29：Electron 桌面版改成的 Web 版（vite 前端 + esbuild 打的 server 单文件 + 生产依赖 + 包内 node 22.20.0）。服务只绑回环，由反代对外并在响应头放宽 frame-ancestors，飞牛桌面里可直接用 iframe 打开；对话、账号与知识库全部落本机。",
+          "updated_at": "2026-12-12T17:10:04Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/opc-agent-v1.0.29-2/opc-agent-1.0.29-2-x86.fpk",
+              "sha256": "74e7badafbabcd3758cbf087de70ef67eba1ca72c8aa4850cd1ff5ccefdcc302",
+              "size": 514304039
+            }
+          }
         }
       }
     }
