@@ -62,8 +62,26 @@ export OPC_HARNESS=0
 export OPC_TERMINAL_NO_PTY="${OPC_TERMINAL_NO_PTY:-1}"
 
 umask 022
-mkdir -p "${TRIM_PKGVAR}" "${LOG_DIR}" "${TRIM_PKGHOME}" "${DATA_DIR}" \
-         "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}" "${XDG_STATE_HOME}" 2>/dev/null
+
+# 建目录 + 属主兜底。
+# fnOS 在不同阶段换执行身份：install_init 可能是包用户（连 /vol1/@appdata 都写不了），
+# install_callback / 启动可能是 root。root 建出来的子目录属 root，服务以包用户跑就写不进去，
+# 所以以 root 建完后把 ${TRIM_PKGVAR} 交还给它的顶层属主（= 包用户）。
+ensure_dirs() {
+    mkdir -p "${TRIM_PKGVAR}" "${LOG_DIR}" "${DATA_DIR}" "${TRIM_PKGHOME}" \
+             "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}" "${XDG_STATE_HOME}" \
+             2>/dev/null || true
+    [ -d "${DATA_DIR}" ] || return 1
+    if [ "$(id -u)" = "0" ] && [ -d "${TRIM_PKGVAR}" ]; then
+        local owner
+        owner="$(stat -c '%U' "${TRIM_PKGVAR}" 2>/dev/null || true)"
+        if [ -n "$owner" ] && [ "$owner" != "root" ]; then
+            chown -R "$owner" "${TRIM_PKGVAR}" 2>/dev/null || true
+        fi
+    fi
+    return 0
+}
+ensure_dirs || true
 
 log_msg() { echo "$(date '+%F %T') - $*" >>"${LOG_FILE}"; }
 install_log() { echo "$(date '+%F %T') $*" >&2; }

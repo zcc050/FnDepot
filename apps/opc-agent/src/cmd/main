@@ -14,6 +14,7 @@ fail_start() {
 
 start_app() {
     rotate_log
+    ensure_dirs || fail_start "无法创建数据目录（${DATA_DIR}），请确认 /vol1/@appdata 可写" || return 1
     if is_running || proxy_running; then
         api_ready && proxy_ready && return 0
         stop_app || return 1

@@ -3,7 +3,7 @@
 source "$(dirname "$0")/common"
 
 chmod +x "$NODE_BIN" "$ENTRY" "$PROXY_JS" 2>/dev/null
-mkdir -p "$DATA_DIR" "$LOG_DIR"
+ensure_dirs || install_log "WARN 数据目录还没建出来（${DATA_DIR}），启动时会再试一次"
 
 install_log "安装完成: ${TRIM_APPDEST}（数据目录 ${DATA_DIR}，端口 ${WEB_PORT}）"
 if "$CMD_DIR/main" start; then

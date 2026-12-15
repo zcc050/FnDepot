@@ -1,14 +1,14 @@
 #!/bin/bash
-# 文件拷贝前运行：端口被占就尽早失败
+# 文件拷贝前运行。
+# 这里**只做端口检查**，绝不 mkdir @appdata：fnOS 在这一步可能以包用户身份执行，
+# 而 /vol1/@appdata 是 root:root 755，包用户建不了目录 —— 之前就是这样报
+# "创建数据目录失败：/vol1/@appdata/opc-agent/data"（code 10237）。
+# 数据目录交给 install_callback 与 main start 的 ensure_dirs 处理。
 source "$(dirname "$0")/common"
 
 if port_in_use "$WEB_PORT" || port_in_use "$API_PORT"; then
     echo "端口 ${WEB_PORT}（或内部端口 ${API_PORT}）已被占用，请换一个端口后重试" >"${TRIM_TEMP_LOGFILE}"
     exit 1
 fi
-mkdir -p "$DATA_DIR" "$LOG_DIR" || {
-    echo "创建数据目录失败：${DATA_DIR}" >"${TRIM_TEMP_LOGFILE}"
-    exit 1
-}
-echo "端口检测通过" >"${TRIM_TEMP_LOGFILE}"
+echo "端口检测通过（${WEB_PORT} / ${API_PORT}）" >"${TRIM_TEMP_LOGFILE}"
 exit 0
