@@ -80,7 +80,9 @@ else
 
     # 7) 包内 node 运行时（必须放 app/ 下：fnpack 只把 app/ 的内容装到安装根）
     if [ ! -f "$NODE_TGZ" ]; then
-        env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY NO_PROXY="*" download "https://nodejs.org/dist/v${NODE_VER}/node-v${NODE_VER}-linux-x64.tar.gz" "$NODE_TGZ"
+        # download 是 shell 函数，不能套 env；用变量前缀清空代理（对函数内的 curl 生效）
+        NO_PROXY="*" http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= \
+            download "https://nodejs.org/dist/v${NODE_VER}/node-v${NODE_VER}-linux-x64.tar.gz" "$NODE_TGZ"
     fi
     rm -rf "${SRC}/app/runtime"
     mkdir -p "${SRC}/app/runtime"
