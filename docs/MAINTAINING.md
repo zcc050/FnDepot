@@ -85,6 +85,9 @@ python3 scripts/api_publish.py index -m "chore(index): <app> <ver>"
 | ekko-studio | Release 里的资产名跟**内部版本**（`hermes-web-ui-<ver>.tar.gz`），不能用 tag 拼；node 走 `registry.npmmirror.com`。 |
 | ds-bot | 必须与所装 dsh 成对（当前 pin `0.2.2-rc.5`）；dsh 用 npm 装、pnpm 需一起打包；首次启动从 `dsh-template` 播种 DSH_HOME。裸 `GET /` 返回 302（带 token 跳转）是正常。 |
 | varin | docker 应用，`VARIN_VERSION` 锁版本；前端写死根路径，子路径打开白屏，只能用 `http://设备IP:3000`。 |
+| `opc-agent` | 上游是 **Electron 桌面应用**，但目录里有 `server/index.ts`（Express，同进程托管前端），所以按 Web 形态打包：vite 出前端、esbuild 把 server 打成单文件 CJS、生产依赖 + 包内 node 22（上游用 `node:sqlite`，要求 ≥22）。三个坑：① esbuild 打成 CJS 后 `import.meta.url` 为空，server 的「直接执行就自启」分支被跳过，必须由 `start.cjs` 显式调 `startServer()`；② server 强制只绑回环并校验 Host/Origin（非回环 403），由 `proxy.mjs` 反代对外并改写 Host/Origin；③ 响应头 CSP 是 `frame-ancestors 'none'`，飞牛 iframe 直接被拒渲染 —— 在反代里重写该头（不动 bundle，升级上游无需重打补丁）。另：`fnpack` 把 `src/app/*` 装到**安装根**（不会再多一层 `app/`），运行时/依赖/dist 都放 `src/app/` 里。 |
+| docker 应用通病 | 构建机没有 docker 权限，`smoke.sh` 起不了容器：识别到 `docker-project` 且 `docker info` 失败时只做静态校验并 `exit 3`，`auto_update.sh` 记 **SKIP** 不算失败。真机安装仍需人工验证（入口能否打开、容器是否起来）。 |
+| 构建机惯例 | `npm ci` 会被环境里的 `NODE_ENV=production` 静默跳过 devDeps（加 `--include=dev`）；本机 7890 代理对 github 有效，但对 `nodejs.org` / `npmmirror` 是 SSL 断连 —— npm 与 node 下载要清空代理变量，GitHub 相关保留代理。 |
 
 ## 6. 新增一个应用
 
