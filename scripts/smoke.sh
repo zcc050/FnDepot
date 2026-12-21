@@ -135,13 +135,14 @@ esac
 # 有 chromium + node(>=22) 就真点一遍；KNOWN 表里的上游已知 bug 只报 KNOWN 不拦发布，
 # 新的 panic 判 FAIL。缺依赖就明确 SKIP，不假装测过。
 if [ "$APP" = alma ]; then
-    if command -v chromium >/dev/null 2>&1 && command -v node >/dev/null 2>&1 \
+    # arm 包是在 qemu-user 里跑 server，再套一层无头浏览器冒烟不稳，跳过（x86 才跑）。
+    if [ -z "${QEMU_LD_PREFIX:-}" ] && command -v chromium >/dev/null 2>&1 && command -v node >/dev/null 2>&1 \
         && node -e 'process.exit(typeof WebSocket === "function" ? 0 : 1)' 2>/dev/null; then
         echo "== alma UI 冒烟（headless chromium）"
         TMPDIR=/tmp node "$ROOT/tests/alma_ui_smoke.js" "$URL" --api="http://127.0.0.1:$((PORT + 1))" --shots="$W" \
             || { echo "FAIL alma UI 冒烟"; tail -40 "$W/var/logs/${APP}.log"; exit 1; }
     else
-        echo "== SKIP alma UI 冒烟（缺 chromium 或 node >= 22）"
+        echo "== SKIP alma UI 冒烟（qemu arm 包，或缺 chromium / node >= 22）"
     fi
 fi
 if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" != "127.0.0.1" ]; then

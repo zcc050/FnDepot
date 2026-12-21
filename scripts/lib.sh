@@ -298,8 +298,23 @@ print(ver, ts)
 '
 }
 
+app_pin_version() {  # 可选：apps/<app>/PIN_VERSION 一行锁定上游版本（如 0.4.2948）
+    local f="${ROOT}/apps/${1:?app_pin_version 需要 app}/PIN_VERSION"
+    [ -f "$f" ] || return 0
+    local v; v="$(tr -d ' \t\r\n' <"$f")"
+    case "$v" in ''|'#'*) return 0 ;; esac
+    printf '%s\n' "$v"
+}
+
 app_version() {  # app_version <app> -> "<version> <published_at> <tag>"
-    local app="${1:?app_version 需要 app}" repo tag pub project
+    local app="${1:?app_version 需要 app}" repo tag pub project pin
+    # 有 PIN_VERSION 文件就用它：build.sh、auto_update.sh、check_updates.py 全走这里，
+    # 不会出现「构建用 pin、比较用最新」互相打架。
+    pin="$(app_pin_version "$app" 2>/dev/null || true)"
+    if [ -n "${pin:-}" ]; then
+        printf '%s %s %s\n' "$pin" "" "v${pin}"
+        return 0
+    fi
     if project="$(app_pypi_project "$app" 2>/dev/null)" && [ -n "${project:-}" ]; then
         local pver pts
         read -r pver pts <<<"$(pypi_version "$project" 2>/dev/null || true)"

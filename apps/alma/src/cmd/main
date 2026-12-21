@@ -43,6 +43,11 @@ start_app() {
     local key; key="$(ensure_key)"
     sync_ui_entry "$key"
 
+    # 版本由 FnDepot 的包决定：关掉上游 server 每 30 分钟的自更新。
+    # 不关的话，包里的版本和用户实际跑的版本会分叉（0.4.2942 的包跑成 0.4.2948），
+    # smoke.sh 的 UI 冒烟测的也不是用户跑的版本。升级只走 FnDepot 发版流程。
+    export ALMA_AUTO_UPDATE=off
+
     log_msg "start: alma 127.0.0.1:${API_PORT} -> gateway 0.0.0.0:${WEB_PORT} (approval=${ALMA_TOOL_APPROVAL})"
     ( cd "${SERVER_DIR}" && exec "${ENTRY}" --port "${API_PORT}" --data-dir "${DATA_DIR}" ) \
         >>"${LOG_FILE}" 2>&1 &
