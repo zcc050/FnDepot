@@ -1,4 +1,0 @@
-#!/bin/bash
-# 设置变更前运行：无需预处理
-source "$(dirname "$0")/common"
-exit 0

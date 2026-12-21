@@ -257,7 +257,6 @@ app_release_repo() {  # app_release_repo <app> -> owner/repo
         alma)        echo "yetone/alma-releases" ;;
         ds-bot)      echo "Fei-Craft/DS-Bot" ;;
         rakazo)      echo "elie222/rakazo" ;;
-        shortdramacat) echo "kiroswu/hongguo-shortdramabox" ;;
         antumi)      echo "flyhero/antumi" ;;
         agenthub)    echo "zcc050/agenthub" ;;
         codexhost)   echo "BytePioneer-AI/codex-host" ;;
@@ -274,8 +273,6 @@ app_tag_filter() {  # app_tag_filter <app> -> 正则 或 空
         antumi) echo '^v[0-9]+\.[0-9]+\.[0-9]+$' ;;
         # rakazo 仓库另有 android 等非版本 tag，只认 vX.Y.Z
         rakazo) echo '^v[0-9]+\.[0-9]+\.[0-9]+$' ;;
-        # 上游同一仓库还有 asr-engine 等非版本 tag
-        shortdramacat) echo '^v[0-9]+\.[0-9]+\.[0-9]+$' ;;
         *) return 1 ;;
     esac
 }

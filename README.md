@@ -11,7 +11,7 @@
    https://raw.githubusercontent.com/zcc050/FnDepot/main/fnpack.json
    ```
 
-3. 刷新后在应用列表里搜索 `magpie`、`Alma`、`DS Bot`、`AgentHub`、`Rakazo` 或 `短剧猫` 安装。维护流程见 [维护手册](docs/MAINTAINING.md)。
+3. 刷新后在应用列表里搜索 `magpie`、`Alma`、`DS Bot`、`AgentHub` 或 `Rakazo` 安装。维护流程见 [维护手册](docs/MAINTAINING.md)。
 
 ## 应用
 
@@ -22,7 +22,6 @@
 | `ds-bot` | [Fei-Craft/DS-Bot](https://github.com/Fei-Craft/DS-Bot) | 0.4.12 | 13080 | 长期 Bot 会话、协作与工具调用 |
 | `agenthub` | [zcc050/agenthub](https://github.com/zcc050/agenthub) | 0.13.0-1 | 4700 | 多 Harness 智能体工作台：npm CLI 后台多开、第三方 API、委派图、插件、手机 PWA |
 | `rakazo` | [elie222/rakazo](https://github.com/elie222/rakazo) | 0.30.0-2 | 23077 | 开源版 Grok Bot 替代品：自选模型与沙箱，docker 项目部署 |
-| `shortdramacat` | [kiroswu/hongguo-shortdramabox](https://github.com/kiroswu/hongguo-shortdramabox) | 0.9.11-1 | 23093 | 短剧盒的无头蜂巢服务端「短剧猫」：NAS 后台运行，局域网浏览器直接看剧 |
 
 仅提供 `x86` 包（构建机为 x86_64 飞牛 NAS）。安装包托管在本仓库的 GitHub Releases。
 

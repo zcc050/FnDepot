@@ -1,6 +1,0 @@
-#!/bin/bash
-# 升级覆盖文件前：先停掉正在运行的短剧猫（二进制被占用时不可覆盖）
-source "$(dirname "$0")/common"
-"$(dirname "$0")/main" stop
-if is_running; then exit 1; fi
-exit 0
