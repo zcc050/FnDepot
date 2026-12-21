@@ -63,3 +63,27 @@ iframe 直接可用，不需要像 magpie 那样打二进制补丁）。
 
 上游明确这些依赖桌面环境，headless 下不可用：computer use、屏幕/窗口捕获、活动录制、
 可见浏览器面板、语音输入、本地 embedding 模型、桌面通知。
+
+## 已知问题（上游 Web 前端 bug）
+
+浏览器的 Web 版里，下面两个按钮会走到桌面专属代码并让 WASM 前端 panic（页面卡死，刷新后恢复）：
+
+- 设置 → 网络搜索 → 打开 Google 设置 / 打开小红书设置
+- Herdr → 军团 → 添加项目
+
+这是上游 Alma 的已知问题（0.4.2942 / 0.4.2948 均存在，等上游修复）。修好之前：
+
+- 加项目可以绕过按钮，直接在 NAS 上调接口建 workspace（项目）：
+
+```bash
+curl -s -X POST http://127.0.0.1:23002/api/workspaces \
+  -H 'Content-Type: application/json' \
+  -d '{"path":"/vol1/@apphome/alma/Documents/Alma","name":"我的项目"}'
+```
+
+  alma 用户对 `/vol1` 没有权限，只能用它的家目录下的路径（如 `/vol1/@apphome/alma/Documents/Alma`）。
+- Google 搜索设置不要点上面的按钮；可在自己的浏览器打开 https://www.google.com/preferences 配置，
+  或在 Alma 的「设置 → 网络搜索 → Cookie 管理」导入 Cookie。
+
+构建侧的回归检查：`scripts/smoke.sh` 会对 alma 跑 `tests/alma_ui_smoke.js`（headless Chromium 真点这两个入口），
+新的 panic 会让冒烟失败；这两个已知上游 bug 记为 KNOWN，不拦发布，上游修好后自动变 PASS。

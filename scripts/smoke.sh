@@ -129,6 +129,21 @@ case "$code" in
     200) : ;;
     *) echo "FAIL http=$code"; tail -30 "$W/var/logs/${APP}.log"; exit 1 ;;
 esac
+
+# Alma 的 Web 前端是 WASM（desktop-native 编译到浏览器）：HTTP 200 测不出前端 panic
+# （设置→网络搜索→打开 Google 设置、Herdr→军团→添加项目 会直接让 Go 程序 panic 退出）。
+# 有 chromium + node(>=22) 就真点一遍；KNOWN 表里的上游已知 bug 只报 KNOWN 不拦发布，
+# 新的 panic 判 FAIL。缺依赖就明确 SKIP，不假装测过。
+if [ "$APP" = alma ]; then
+    if command -v chromium >/dev/null 2>&1 && command -v node >/dev/null 2>&1 \
+        && node -e 'process.exit(typeof WebSocket === "function" ? 0 : 1)' 2>/dev/null; then
+        echo "== alma UI 冒烟（headless chromium）"
+        TMPDIR=/tmp node "$ROOT/tests/alma_ui_smoke.js" "$URL" --api="http://127.0.0.1:$((PORT + 1))" --shots="$W" \
+            || { echo "FAIL alma UI 冒烟"; tail -40 "$W/var/logs/${APP}.log"; exit 1; }
+    else
+        echo "== SKIP alma UI 冒烟（缺 chromium 或 node >= 22）"
+    fi
+fi
 if [ "$APP" = ds-bot ] && [ "${DSBOT_BIND:-}" != "127.0.0.1" ]; then
     JW="$W/cj-relay"; rm -f "$JW"
     curl -s -c "$JW" -b "$JW" -L -o /dev/null -m 10 "http://127.0.0.1:${PORT}/" || true
