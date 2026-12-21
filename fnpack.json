@@ -4,7 +4,7 @@
     "name": "zcc050 的飞牛应用源",
     "author": "zcc050",
     "homepage": "https://github.com/zcc050/FnDepot",
-    "description": "自打包的飞牛 fnOS 第三方应用源（当前维护：magpie、alma、ds-bot、agenthub、rakazo）。"
+    "description": "自打包的飞牛 fnOS 第三方应用源（当前维护：magpie、alma、ds-bot、agenthub、rakazo、shortdramacat）。"
   },
   "apps": {
     "magpie": {
@@ -1860,6 +1860,45 @@
               "download_url": "https://github.com/zcc050/FnDepot/releases/download/rakazo-v0.30.0-2/rakazo-0.30.0-2-x86.fpk",
               "sha256": "505d7c9d4272f26cf46364456dae26d49f1822dfc7e8b5be6468d590032265d5",
               "size": 16119
+            }
+          }
+        }
+      }
+    },
+    "shortdramacat": {
+      "display_name": "短剧猫",
+      "desc": "短剧盒的无头蜂巢服务端（ShortDramaCat）：后台跑在 NAS 上，局域网手机/平板/电视/电脑用浏览器直接看短剧；免登录、零广告、多设备共享",
+      "platform": [
+        "x86"
+      ],
+      "categories": [
+        "影音娱乐"
+      ],
+      "icon_url": "./apps/shortdramacat/ICON.PNG",
+      "preview_urls": [
+        "./apps/shortdramacat/Preview/1.png",
+        "./apps/shortdramacat/Preview/2.png"
+      ],
+      "readme_url": "./apps/shortdramacat/README.md",
+      "bug_report_url": "https://github.com/zcc050/FnDepot/issues",
+      "maintainer": "kiroswu",
+      "maintainer_url": "https://github.com/kiroswu/hongguo-shortdramabox",
+      "distributor": "zcc050",
+      "distributor_url": "https://github.com/zcc050/FnDepot",
+      "run_as": "package",
+      "install_type": "root",
+      "is_docker": false,
+      "service_port": "23093",
+      "releases": {
+        "0.9.11-1": {
+          "changelog": "首次发布：跟进上游 0.9.11 的 ShortDramaCat（短剧猫）无头蜂巢服务端，自带 Web 前端与运行时的单文件二进制；在 NAS 后台运行，局域网浏览器直接看剧，默认端口 23093，数据存于应用数据目录。",
+          "updated_at": "2026-12-14T07:32:33Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/shortdramacat-v0.9.11-1/shortdramacat-0.9.11-1-x86.fpk",
+              "sha256": "729d82aa67131bd5643feb3598c4542dc86dc66c5f4ad64d1aacf1c1edaa5a09",
+              "size": 5055625
             }
           }
         }
