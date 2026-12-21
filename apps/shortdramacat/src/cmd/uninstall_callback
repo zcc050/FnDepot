@@ -1,0 +1,13 @@
+#!/bin/bash
+# 卸载完成：默认保留数据，用户选了「删除所有数据」才清空
+source "$(dirname "$0")/common"
+
+"$(dirname "$0")/main" stop >/dev/null 2>&1
+if [ "${wizard_delete_data}" = "true" ]; then
+    rm -rf "${TRIM_PKGVAR:?}"/* "${TRIM_PKGVAR:?}"/.[!.]* 2>/dev/null
+    rm -rf "${TRIM_PKGHOME:?}"/* "${TRIM_PKGHOME:?}"/.[!.]* 2>/dev/null
+    install_log "已删除应用数据"
+else
+    install_log "已保留应用数据: ${TRIM_PKGVAR}"
+fi
+exit 0

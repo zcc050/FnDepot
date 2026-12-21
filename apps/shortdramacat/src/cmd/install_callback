@@ -1,0 +1,13 @@
+#!/bin/bash
+# 文件拷贝完成后运行：修可执行位、建数据目录
+source "$(dirname "$0")/common"
+
+chmod 755 "${ENTRY}" 2>/dev/null || true
+if [ ! -x "${ENTRY}" ]; then
+    echo "短剧猫可执行文件缺失或不可执行: ${ENTRY}" >"${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+mkdir -p "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}"
+install_log "安装完成: ${TRIM_APPDEST}（数据目录 ${TRIM_PKGVAR}）"
+echo "安装完成" >"${TRIM_TEMP_LOGFILE}"
+exit 0

@@ -1,0 +1,35 @@
+[
+  {
+    "stepTitle": "短剧猫 安装配置",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "短剧猫（ShortDramaCat）是短剧盒的无头蜂巢服务端：装好后在 NAS 后台运行，局域网里的手机、平板、电视、电脑打开 http://<NAS IP>:<端口>/ 即可看剧。"
+      },
+      {
+        "type": "text",
+        "field": "launcher_port",
+        "label": "Web 端口",
+        "initValue": "23093",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入端口号"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "请输入有效的端口号"
+          }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "安装后可在应用设置里改端口（会自动重启应用）。"
+      },
+      {
+        "type": "tips",
+        "helpText": "安全提示：短剧猫的局域网网页默认没有登录口令，同一局域网内能打开这个端口的人都能使用。请勿把该端口映射到公网。"
+      }
+    ]
+  }
+]
