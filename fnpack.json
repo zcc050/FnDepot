@@ -1510,6 +1510,18 @@
               "size": 266870040
             }
           }
+        },
+        "0.4.3146-2": {
+          "changelog": "跟进上游 0.4.3146：Alma headless 服务端，网页/手机 App 访问，前端保持原版未改动",
+          "updated_at": "2026-12-27T19:45:30Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/alma-v0.4.3146-2/alma-0.4.3146-2-x86.fpk",
+              "sha256": "9c4d00952cb227854fdda5d2cd441c486e4b9388a4c1b296c8e00f2fb394c0c2",
+              "size": 263257945
+            }
+          }
         }
       }
     },
