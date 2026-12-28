@@ -823,6 +823,18 @@
               "size": 58191767
             }
           }
+        },
+        "0.1.7914-3": {
+          "changelog": "跟进上游 0.1.7914：模型/供应商面板与 Agent 适配更新，详见 https://github.com/yetone/magpie/releases/tag/v0.1.7914",
+          "updated_at": "2026-12-28T10:06:08Z",
+          "os_min_version": "1.0.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/zcc050/FnDepot/releases/download/magpie-v0.1.7914-3/magpie-0.1.7914-3-x86.fpk",
+              "sha256": "fa89f26495774ef947103f16a3f5b72ef7beac68df8bb98d2b3992e9bf2da83a",
+              "size": 58195417
+            }
+          }
         }
       }
     },
